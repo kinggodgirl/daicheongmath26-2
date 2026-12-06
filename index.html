@@ -356,7 +356,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.18;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.19;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -612,9 +612,6 @@ function viewProb(p){
   if(s.d){
     h+=`<div class="sec"><div class="sec-h">② 다시 풀기</div>`;
     if(s.d!=='o' && !s.sv){
-      if(!REC.err[p.id] && !s.lv && modeOf(p.id)!=='lock'){
-        h+=errPickHTML(p,s); h+=`</div></div>`; return h;
-      }
       h+=`<div class="muted">힌트를 하나 열고 <b>종이에 다시 풀어 보세요.</b> 그래도 막히면 다음 힌트를 열어요.</div>`+errLine(p)+hintSection(p,s);
       if(UI.causeFor===p.id) h+=`<div style="margin-top:14px;font-weight:900">처음에 왜 막혔나요? (틀렸나요?)</div><div class="causes">${causesOf(p.id).map(c=>`<button onclick="solve('${p.id}','${c.k}')">${c.label}</button>`).join('')}</div>`;
       else if(UI.cover[p.id]===1) h+=`<div class="cover">📄 <b>풀이를 덮었어요.</b> 이제 풀이를 보지 않고 <b>종이에 처음부터 혼자</b> 다시 써 보세요.<div class="next"><button style="background:var(--o)" onclick="UI.cover['${p.id}']=2;askCause('${p.id}')">✔ 혼자 다 썼어요</button> <button class="ghost mini" onclick="UI.cover['${p.id}']=0;render()">풀이 다시 보기</button></div></div>`;
@@ -717,18 +714,18 @@ function ansSection(p){
 function gcdN(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; }
 /* 답 칸을 읽어 채점: {v,ok,red,why} 또는 null(빈칸·형식 오류 → 안내 토스트). root = 답 칸이 들어 있는 상자 */
 function gradeAns(p,root){
-  let v, ok, red=false, why='';
+  let v, ok, red=false, why='', wc='';
   if(p.pick){ const sel=[...root.querySelectorAll('.pickans .hopt')].map((b,k)=>b.classList.contains('sel')?k:-1).filter(k=>k>=0);
     if(!sel.length){ toast('하나 이상 골라 주세요'); return null; }
     v=sel.map(k=>p.pick.ch[k]); ok=sel.join()===p.pick.a.slice().sort((a,b)=>a-b).join();
-    const w=(p.wrong||[]).find(w=>(w.v||[]).join()===v.join()); if(!ok&&w) why=w.why; }
+    const w=(p.wrong||[]).find(w=>(w.v||[]).join()===v.join()); if(!ok&&w){ why=w.why; wc=w.c||''; } }
   else { v=[...root.querySelectorAll('.ans-in')].map(x=>fieldVal(x).slice(0,30));
     if(v.some(x=>!x)){ toast('빈칸을 모두 채워 주세요'); return null; }
     const xs=v.map(parseNum); if(xs.some(x=>x==null)){ toast('수로 적어 주세요. 예: 7, 0.94, 분수 버튼으로 1/9'); return null; }
     const T=ansTargets(p); ok=xs.every((x,j)=>T[j]!=null&&Math.abs(x-T[j])<1e-9);
     red= ok && v.some(s=>{ const m=String(s).replace(/[()]/g,'').match(/^(-?\d+)\/(\d+)$/); return m&&gcdN(+m[1],+m[2])>1; });
-    const w=(p.wrong||[]).find(w=>(w.v||[]).length===xs.length&&w.v.every((s,j)=>{ const y=parseNum(s); return y!=null&&Math.abs(y-xs[j])<1e-9; })); if(!ok&&w) why=w.why; }
-  return {v,ok,red,why}; }
+    const w=(p.wrong||[]).find(w=>(w.v||[]).length===xs.length&&w.v.every((s,j)=>{ const y=parseNum(s); return y!=null&&Math.abs(y-xs[j])<1e-9; })); if(!ok&&w){ why=w.why; wc=w.c||''; } }
+  return {v,ok,red,why,wc}; }
 function submitAns(pid){ const p=PBY[pid]; if(MIRROR||!p||(REC.ans||{})[pid]) return;
   const g=gradeAns(p,document.querySelector('#view')); if(!g) return;
   REC.seen[pid]=true; REC.ans=Object.assign({},REC.ans,{[pid]:g}); saveRec(); send({t:'ans',pid,ok:g.ok}); render(); reveal('.verdict'); }
@@ -748,9 +745,18 @@ function submitReAns(pid){ const p=PBY[pid]; if(MIRROR||!p) return;
 function rubricDone(pid){ const p=PBY[pid], bs=[...document.querySelectorAll('#view .rubric .rb')].map(b=>b.checked);
   const n=bs.filter(Boolean).length; REC.ans[pid]=Object.assign({},REC.ans[pid],{rub:bs}); setDiag(pid, n===bs.length?'o':'t');
   toast(n===bs.length?'과정까지 모두 갖췄어요!':`빠진 ${bs.length-n}가지를 공책에 채워 써요`); }
-function stuckFirst(pid){ REC.seen[pid]=true; REC.diag[pid]='t'; delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:'t'}); render(); reveal('.errpick'); }
+function stuckFirst(pid){ REC.seen[pid]=true; REC.diag[pid]='t'; delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:'t'}); autoHint(pid); }
+/* 막히거나 틀리면 고르는 단계 없이 바로 도움: 아는 오답(wrong[].c = 막힌 곳 key)이면 그 막힌 곳의 힌트 칸을, 아니면 힌트 1을 바로 열어요 (T30)
+   '왜 막혔나'는 해결한 뒤 한 번만 물어요(askCause). 오답으로 짐작했으면 그 답을 씀 */
+function autoHint(pid){ const p=PBY[pid]; if(!p||MIRROR) return;
+  if(modeOf(pid)==='lock'||hintLv(pid)||REC.solved[pid]){ render(); return; }
+  const A=(REC.ans||{})[pid]||{}, c=A.wc&&CBY[A.wc], h=c? Math.max(0,Math.min(p.hints.length-1,+c.h||0)) : 0;
+  if(c){ REC.err=Object.assign({},REC.err,{[pid]:A.wc}); send({t:'err',pid,k:A.wc}); }
+  UI.hT=Date.now(); REC.hint[pid]=Object.assign({},REC.hint[pid],{lv:h+1,t:Date.now()}); saveRec(); send({t:'hint',pid,lv:h+1}); render();
+  toast(c? `내 답을 보니 '${c.label}' 같아요. 힌트 ${h+1}을 열었어요` : '힌트 1을 열었어요. 읽고 종이에 다시 풀어요');
+  reveal('.hcard'); }
 function seeAns(pid){ REC.seen[pid]=true; saveRec(); send({t:'seen',pid}); render(); reveal('.marks'); }
-function setDiag(pid,k){ if(k) REC.diag[pid]=k; else delete REC.diag[pid]; if(k!=='o') delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:k||null}); render(); }
+function setDiag(pid,k){ if(k) REC.diag[pid]=k; else delete REC.diag[pid]; if(k!=='o') delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:k||null}); if(k==='t'||k==='x') autoHint(pid); else render(); }
 /* 4단계 검산 (단원 finalCheck: 확률 문제에 0 ≤ p ≤ 1 확인 한 줄) */
 function finalCheckHTML(p){ const fc=U.finalCheck; return fc&&(fc.groups||[]).includes((PBY[p.of]||p).group)?`<div class="fcheck">${fc.text}</div>`:''; }
 function hintSection(p,s){
@@ -856,7 +862,7 @@ function errPickHTML(p,s){
   return `<div class="errpick"><div style="font-weight:900;margin-bottom:6px">🔎 ${q}</div><div class="causes">${causesOf(p.id).map(c=>`<button onclick="pickErr('${p.id}','${c.k}')">${c.label}</button>`).join('')}</div>
     <div class="muted" style="margin-top:6px;font-size:14px">고른 곳에 맞는 힌트부터 볼 수 있어요.</div></div>`;
 }
-function errLine(p){ const k=REC.err[p.id]; if(!k) return ''; const c=CBY[k]; return c?`<div class="muted" style="margin-top:4px;font-size:14px">🔎 내가 찾은 곳: <b>${c.label}</b></div>`:''; }
+function errLine(p){ const k=REC.err[p.id]; if(!k) return ''; const c=CBY[k]; return c?`<div class="muted" style="margin-top:4px;font-size:14px">🔎 막힌 곳: <b>${c.label}</b></div>`:''; }
 function pickErr(pid,k){
   const p=PBY[pid], c=CBY[k]||{}, h=Math.max(0,Math.min(p.hints.length-1,+c.h||0));
   REC.err=Object.assign({},REC.err,{[pid]:k});

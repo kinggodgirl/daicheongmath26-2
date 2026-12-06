@@ -30,13 +30,13 @@ for(const u of unitList()) for(const [w,h] of [[360,740],[1024,768]]){
     /* 막혔어요 → 힌트로 다시 풀기 화면에는 문제 정답이 보이면 안 돼요 (학생이 힌트를 보고 스스로 풀게) */
     const leak = await pg.evaluate(id=>{ const p=PBY[id]; if(!p||!(p.inp||p.pick)) return null;
       const keep={d:REC.diag[id],s:REC.seen[id],e:REC.err[id],h:REC.hint[id],a:(REC.ans||{})[id],v:REC.solved[id]};
-      stuckFirst(id); const c=(causesOf(id)||[])[0]; if(c) pickErr(id,c.k); if(!hintLv(id)) openHint(id);
+      stuckFirst(id); const lv0=!hintLv(id);
       const t=document.querySelector('#view').innerText, ans=String(p.ans).replace(/<[^>]+>/g,'');
-      const bad=[`정답 ${ans}`,`정답: ${ans}`].find(x=>t.includes(x));
+      const bad=lv0?'막혔어요 뒤 힌트 1이 바로 안 열림':[`정답 ${ans}`,`정답: ${ans}`].find(x=>t.includes(x));
       const put=(o,k,v)=>{ if(v===undefined) delete o[k]; else o[k]=v; };
       put(REC.diag,id,keep.d); put(REC.seen,id,keep.s); put(REC.err,id,keep.e); put(REC.hint,id,keep.h); put(REC.solved,id,keep.v); if(REC.ans) put(REC.ans,id,keep.a); render();
       return bad||null; }, id);
-    if(leak) errs.push(`${id}: 막혔어요 → 힌트 화면에 문제 정답이 보여요 (${leak})`);
+    if(leak) errs.push(`${id}: 막혔어요 → 힌트: ${leak}`);
     if(shots){ fs.mkdirSync(shots,{recursive:true}); await pg.screenshot({path:path.join(shots,`${u.id}-${w}-${id}.png`)}); }
   }
   /* 맞힌 문제(확인 문제만 남음)를 '다음 문제'로 다시 추천하면 안 돼요 */

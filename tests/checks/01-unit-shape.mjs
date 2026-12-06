@@ -20,6 +20,7 @@ export default function(){
         for(const w of (p.wrong||[])) if(!w.why || (w.v||[]).length!==p.inp.length) E(`${p.id}: wrong 항목의 v 칸 수나 why가 맞지 않아요`); }
       if(p.pick && !(Array.isArray(p.pick.a)&&p.pick.a.length&&p.pick.a.every(a=>a>=0&&a<p.pick.ch.length))) E(`${p.id}: pick.a 가 보기 번호 배열이 아니에요`);
       if(p.rubric && !(Array.isArray(p.rubric)&&p.rubric.length)) E(`${p.id}: rubric 은 항목 배열이어야 해요`);
+      for(const w of (p.wrong||[])) if(w.c && !(p.causes||[]).some(c=>c.k===w.c)) E(`${p.id}: wrong 항목의 c=${w.c} 가 이 문제 causes 의 k 에 없어요`);
       for(const c of (p.causes||[])) if(c.h!=null && !(c.h>=0 && c.h<p.hints.length)) E(`${p.id}: 막힌 이유 ${c.k} 의 h=${c.h} 가 힌트 수 밖`);
     }
     const tids = new Set();
