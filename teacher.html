@@ -182,7 +182,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VER=20261206.19;            // index.html 과 같은 값이어야 함
+const APP_VER=20261206.20;            // index.html 과 같은 값이어야 함
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 새로고침해 보고, 그래도 안 되면 저장소의 units 폴더(단원 파일, _lib.js, list.js)를 확인하세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, G=U.groups, BT=U.basicTypes;
 const PBY=Object.fromEntries(P.map(p=>[p.id,p])), TBY=Object.fromEntries(TW.concat(TW2).map(t=>[t.id,t])), T2OF=Object.fromEntries(TW2.map(t=>[t.of,t])), TOF=Object.fromEntries(TW.map(t=>[t.of,t])), BBY=Object.fromEntries(BT.map(b=>[b.k,b]));
@@ -501,7 +501,7 @@ function panelProb(){
 }
 /* ① 도전에서 학생이 적은 답: 전부 늘어놓지 않고 '많이 나온 오답' 3개만 묶어서. 누르면 이름이 펼쳐져요 */
 function ansKey(v){ return v.map(s=>{ const t=String(s).replace(/[()\s]/g,''), m=t.match(/^(-?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); if(!m) return t; const x=m[2]?(+m[1])/(+m[2]):+m[1]; for(let d=1;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return d===1?String(n):n+'/'+d; } return String(+x.toFixed(3)); }).join(' , '); }
-function ansLine(p,names){ if(!p.inp&&!p.pick) return ''; const sub=names.filter(n=>(R(n).ans||{})[p.id]); if(!sub.length) return '';
+function ansLine(p,names){ if(!p.inp&&!p.pick) return ''; const sub=names.filter(n=>((R(n).ans||{})[p.id]||{}).v); if(!sub.length) return '';
   const ok=sub.filter(n=>R(n).ans[p.id].ok), g={};
   for(const n of sub){ const a=R(n).ans[p.id]; if(a.ok) continue; const key=ansKey(a.v||[]); (g[key]=g[key]||{n:[],why:a.why}).n.push(n); }
   const top=Object.entries(g).sort((a,b)=>b[1].n.length-a[1].n.length), k='a'+p.id, rest=top.slice(3).reduce((s,[,x])=>s+x.n.length,0);

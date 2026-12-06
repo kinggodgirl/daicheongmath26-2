@@ -356,7 +356,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.19;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.20;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -470,6 +470,11 @@ function lvDots(p){ return p.lv?`<span class="lvd" title="난이도">${'●'.rep
 /* 완성: 확인 문제를 맞힘 (확인 문제가 없으면 해결) */
 /* 끝낸 문제 = 원래 문제를 맞혔거나(○) 힌트로 해결했고, 확인 문제가 있으면 그것까지 맞힘.
    막혔어요·틀렸어요(△/×)를 고른 뒤에는 예전 기록(확인 문제 등)이 남아 있어도 끝난 것으로 보지 않아요 → 다음 문제 버튼 안 뜸 */
+/* ⭐ 문제 별 (T34): 한 번에 맞힘과 힌트 보고 다시 풀어 맞힘은 학생에게 같은 ⭐. 풀이를 연 경우는 확인 문제를 맞혀야 ⭐
+   교사 화면 구분(한 번에/힌트 뒤/풀이 봄)은 따로 그대로. 축하는 별을 받는 순간에만 */
+function probStar(p){ if(!p) return false; const s=stOf(p); if(s.d==='o') return true; if(!s.sv) return false; return !s.sv.sol || s.twinOk || s.t2Ok; }
+function starWhy(p){ const s=stOf(p); return s.d==='o'? '처음부터 끝까지 스스로 풀었어요' : s.sv&&!s.sv.sol? '힌트를 보고 끝까지 다시 풀어냈어요. 노력해서 얻은 별이에요!' : '풀이를 이해하고 확인 문제까지 맞혔어요'; }
+function starCheck(pid,before){ const p=PBY[pid]; if(MIRROR||before||!probStar(p)) return; celebrate(`⭐ ${p.no}번 해결!`, starWhy(p)); }
 function isDone(p){ const s=stOf(p); if(!(s.d==='o'||s.sv)) return false; return s.tw? (s.twinOk||s.t2Ok) : true; }
 /* 다음에 하면 좋을 문제: 푸는 중인 확인 문제 → 다시 풀던 문제 → 아직 안 본 문제 → 확인 문제만 남은 문제(보조라 맨 뒤)
    맞혀서 확인 문제만 남은 문제를 '다음 문제'로 다시 추천하지 않아요 (T26) */
@@ -488,7 +493,7 @@ function viewList(){
   if(done===P.length) h+=`<div class="cheer">🎉 모든 문제를 완성했어요! 아래 <b>나의 돌아보기</b>를 읽고, 시간이 남으면 ${BT.length?'기초 연습에서 ⭐를 모아 보거나 ':''}친구를 도와주세요.</div>`;
   h+=`<div class="plist">`;
   for(const p of P){ const [t,c]=statusText(p), isNx=nx&&nx.id===p.id;
-    h+=`<button class="pcard ${c} ${isNx?'nx':''}" onclick="go('prob','${p.id}')"><span class="no">${p.no}</span><span><div class="tt">${p.title}${lvDots(p)}</div><div class="st">${t}</div>${isNx?'<div class="nxb">👉 다음에 해 볼 문제</div>':''}</span></button>`; }
+    h+=`<button class="pcard ${c} ${isNx?'nx':''}" onclick="go('prob','${p.id}')"><span class="no">${p.no}</span><span><div class="tt">${p.title}${lvDots(p)}${probStar(p)?' <span class="stars">⭐</span>':''}</div><div class="st">${t}</div>${isNx?'<div class="nxb">👉 다음에 해 볼 문제</div>':''}</span></button>`; }
   h+=`</div>`;
   h+=reflectHTML();
   if(!BT.length) return h;
@@ -528,7 +533,7 @@ function probBox(p){ const f=p.fig?p.fig():''; return `<div class="pbox ${f?'':'
 function focusHead(p,s,step){
   const segs=['도전','다시 풀기'].concat(s.tw?['확인 문제']:[]).concat(s.can2||s.t2Done||s.t2Pending?['재확인']:[]);
   const done=isDone(p), cur=done?segs.length:(s.t2Pending||s.can2?segs.length-1:step-1);
-  return `<div class="fhead"><button class="back" onclick="go('list')" aria-label="문제 목록으로">‹</button><div class="ft"><span class="no">${p.no}</span>${p.title}${lvDots(p)}</div><span class="fp">⭐ ${myBal()}</span></div>
+  return `<div class="fhead"><button class="back" onclick="go('list')" aria-label="문제 목록으로">‹</button><div class="ft"><span class="no">${p.no}</span>${p.title}${lvDots(p)}${probStar(p)?' <span class="stars">⭐</span>':''}</div><span class="fp">⭐ ${myBal()}</span></div>
     <div class="fbar">${segs.map((x,i)=>`<i class="${i<cur?'ok':i===cur?'cur':''}"></i>`).join('')}</div>
     <div class="fbar-l">${done?'✔ 완성했어요':`${cur+1} / ${segs.length} · <b>${segs[cur]}</b>`}</div>`;
 }
@@ -603,7 +608,7 @@ function viewProb(p){
       <div class="marks">${['o','t','x'].map(k=>`<button class="${k}" onclick="setDiag('${p.id}','${k}')"><b>${MK[k]}</b><span>${MKW[k]}</span></button>`).join('')}</div>`;
   } else {
     const A=(REC.ans||{})[p.id];
-    if(A&&!A.gave) h+=`<div class="muted" style="margin-bottom:4px">내 답: <b>${esc(ansShow(p,A))}</b> ${A.ok?'⭕':'❌'}</div>`;
+    if(A&&A.v&&!A.gave) h+=`<div class="muted" style="margin-bottom:4px">내 답: <b>${esc(ansShow(p,A))}</b> ${A.ok?'⭕':'❌'}</div>`;
     h+=`<span class="mk ${s.d}">${MK[s.d]}</span> <b>${MKW[s.d]}</b> ${s.d==='o'||s.sv||(REC.hint[p.id]||{}).sol?`<span class="muted">· 정답 ${p.ans}</span>`:''}
       ${!s.lv&&!s.sv&&!(s.tr.open)?` <button class="ghost mini" onclick="setDiag('${p.id}',null)">다시 고르기</button>`:''}`;
   }
@@ -756,7 +761,7 @@ function autoHint(pid){ const p=PBY[pid]; if(!p||MIRROR) return;
   toast(c? `내 답을 보니 '${c.label}' 같아요. 힌트 ${h+1}을 열었어요` : '힌트 1을 열었어요. 읽고 종이에 다시 풀어요');
   reveal('.hcard'); }
 function seeAns(pid){ REC.seen[pid]=true; saveRec(); send({t:'seen',pid}); render(); reveal('.marks'); }
-function setDiag(pid,k){ if(k) REC.diag[pid]=k; else delete REC.diag[pid]; if(k!=='o') delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:k||null}); if(k==='t'||k==='x') autoHint(pid); else render(); }
+function setDiag(pid,k){ const st0=probStar(PBY[pid]); if(k) REC.diag[pid]=k; else delete REC.diag[pid]; if(k!=='o') delete REC.solved[pid]; saveRec(); send({t:'diag',pid,v:k||null}); if(k==='t'||k==='x') autoHint(pid); else { render(); starCheck(pid,st0); } }
 /* 4단계 검산 (단원 finalCheck: 확률 문제에 0 ≤ p ≤ 1 확인 한 줄) */
 function finalCheckHTML(p){ const fc=U.finalCheck; return fc&&(fc.groups||[]).includes((PBY[p.of]||p).group)?`<div class="fcheck">${fc.text}</div>`:''; }
 function hintSection(p,s){
@@ -871,7 +876,7 @@ function pickErr(pid,k){
   toast(h? `앞의 힌트 ${h}개는 이미 아는 내용이라 열어 두었어요. 힌트 ${h+1}부터 봐요` : '좋아요. 힌트 1부터 차근차근 봐요');
   reveal(h?'.next':'.sec');
 }
-function solve(pid,cause){ REC.solved[pid]={lv:hintLv(pid),cause,sol:!!(REC.hint[pid]&&REC.hint[pid].sol)}; UI.causeFor=null; saveRec(); send({t:'solved',pid,on:true,cause}); render(); toast('좋아요! 이제 확인 문제로 실력을 확인해요'); }
+function solve(pid,cause){ const st0=probStar(PBY[pid]); REC.solved[pid]={lv:hintLv(pid),cause,sol:!!(REC.hint[pid]&&REC.hint[pid].sol)}; UI.causeFor=null; saveRec(); send({t:'solved',pid,on:true,cause}); render(); if(probStar(PBY[pid])&&!st0) starCheck(pid,st0); else toast('좋아요! 이제 확인 문제로 실력을 확인해요'); }
 function unsolve(pid){ delete REC.solved[pid]; saveRec(); send({t:'solved',pid,on:false}); render(); }
 function basicSuggest(p,msg){
   if(!BT.length) return '';
@@ -924,10 +929,10 @@ function twinInputHTML(t,tr){ if(tr.a!=null) return '';
 function giveUpTwin(tid){ const t=TBY[tid]; if(MIRROR||!t||(REC.twin[tid]&&REC.twin[tid].a!=null)) return;
   if(!confirm('포기하면 정답과 풀이를 보여 줘요. 확인 문제는 틀린 것으로 남아요. 포기할까요?')) return;
   REC.twin[tid]=Object.assign({},REC.twin[tid],{a:t.ch.length, v:['포기'], gave:true, open:true}); saveRec(); send({t:'twinAns',tid,a:t.ch.length}); render(); reveal('.verdict'); }
-function submitTwinNum(tid){ const t=TBY[tid]; if(!t||(REC.twin[tid]&&REC.twin[tid].a!=null)) return;
+function submitTwinNum(tid){ const t=TBY[tid]; if(!t||(REC.twin[tid]&&REC.twin[tid].a!=null)) return; const st0=probStar(PBY[t.of]);
   const vs=[...document.querySelectorAll('#view .twin-in')].map(x=>fieldVal(x).slice(0,30)); if(vs.some(v=>!v)){ toast('빈칸을 모두 채워 주세요'); return; }
   const a=twinMatch(t,vs); if(a==null){ toast('수와 π로만 적어 주세요. 예: 4π, 8π-16, 56/3π'); return; }
-  REC.twin[tid]=Object.assign({},REC.twin[tid],{a,v:vs,open:true}); saveRec(); send({t:'twinAns',tid,a}); render(); reveal('.verdict'); }
+  REC.twin[tid]=Object.assign({},REC.twin[tid],{a,v:vs,open:true}); saveRec(); send({t:'twinAns',tid,a}); render(); reveal('.verdict'); starCheck(t.of,st0); }
 /* 핵심 생각 고르기: 이 문제의 💡 규칙을 다른 문제의 규칙과 구별 */
 function ruleChoices(p){ const others=P.filter(q=>q.id!==p.id&&q.rule&&q.rule!==p.rule); const diff=others.filter(q=>q.group!==p.group), pool=(diff.length>=2?diff:others);
   const i=P.indexOf(p), pick=[pool[i%pool.length],pool[(i+1)%pool.length]].filter(Boolean);
@@ -936,8 +941,8 @@ function rulePickHTML(p){ if(!p.rule) return ''; const r=REC.rule[p.id], ch=rule
   if(r) return `<div class="rulebox ${r.ok?'ok':''}">💡 이 문제의 핵심 생각: <b>${p.rule}</b>${r.ok?' ✔':' <span class="muted">(처음엔 다른 것을 골랐어요)</span>'}</div>`;
   return `<div class="rulebox"><div style="font-weight:900;margin-bottom:6px">💡 이 문제의 핵심 생각은 무엇이었나요?</div><div class="causes">${ch.map(q=>`<button onclick="pickRule('${p.id}','${q.id}')">${q.rule}</button>`).join('')}</div></div>`; }
 function pickRule(pid,qid){ REC.rule=Object.assign({},REC.rule,{[pid]:{ok:pid===qid}}); saveRec(); send({t:'rule',pid}); render(); toast(pid===qid?'맞아요! 공책에도 적어 두세요':'아쉬워요. 맞는 핵심 생각을 확인해요'); }
-function submitTwin(tid){ const a=UI.twinPick[tid]; if(a==null||(REC.twin[tid]&&REC.twin[tid].a!=null)) return;
-  REC.twin[tid]=Object.assign({},REC.twin[tid],{a,open:true}); saveRec(); send({t:'twinAns',tid,a}); render(); reveal('.verdict'); }
+function submitTwin(tid){ const a=UI.twinPick[tid]; if(a==null||(REC.twin[tid]&&REC.twin[tid].a!=null)) return; const st0=probStar(PBY[(TBY[tid]||{}).of]);
+  REC.twin[tid]=Object.assign({},REC.twin[tid],{a,open:true}); saveRec(); send({t:'twinAns',tid,a}); render(); reveal('.verdict'); if(TBY[tid]) starCheck(TBY[tid].of,st0); }
 function twinCause(tid,c){ REC.twin[tid]=Object.assign({},REC.twin[tid],{cause:c}); saveRec(); send({t:'twinCause',tid,cause:c}); render(); reveal('.again'); }
 
 /* ---------- 📺 기초 개념 영상: 그림이 한 장면씩 더해지고 기기 음성으로 설명 → 다 보면 그 유형 문제로 ---------- */
