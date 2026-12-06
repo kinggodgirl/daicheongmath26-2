@@ -141,6 +141,19 @@ label.small{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
 .hchk input.good{border-color:var(--o);background:var(--o-soft)}
 .hchk button{padding:8px 16px}
 .hchk .hm{flex-basis:100%;font-size:14px;color:#7a5a00}
+.hchk .hm.wrong{font-size:17px;font-weight:700;color:var(--x);background:var(--x-soft);border:2px solid var(--x);border-radius:10px;padding:8px 12px;line-height:1.5}
+.hwrong{margin-top:10px;border:3px solid var(--x);background:var(--x-soft);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px;line-height:1.5}
+.hwrong .hw-h{font-size:20px;font-weight:900;color:var(--x);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.hwrong .hw-big{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--x);color:#fff;font-size:22px}
+.hwrong .hw-row{font-weight:700;margin:6px 0}
+.hwrong .hw-opts{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.hwrong .hw-opts li{background:#fff;border:2px solid #e3d8cc;border-radius:8px;padding:6px 10px}
+.hwrong .hw-opts li.bad{border-color:var(--x)}
+.hwrong .hw-opts li.ok{border-color:var(--o)}
+.hwrong .hw-x{color:var(--x)}.hwrong .hw-o{color:var(--o)}.hwrong .hw-mine{color:var(--x);text-decoration:line-through}
+.hwrong .hw-why{margin-top:6px;font-weight:800;color:var(--x)}
+.hwrong .hw-ans{margin-top:8px;font-weight:800}
+.hwrong .hw-do{margin-top:2px;font-size:15px}
 .hdone{margin-top:8px;font-size:14px;font-weight:700;color:var(--o)}
 .prelink{margin-top:10px;padding:8px 10px;border-radius:10px;background:#f4f1fb;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .prelink.hot{background:#fff1d6;border:2px solid #f0b54a;font-size:15px;animation:pin .4s}
@@ -342,7 +355,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.14;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.15;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -752,14 +765,30 @@ function hintCheckHTML(p,i,active){
   const a=hintAns(p.id,i);
   if(a&&a.ok) return `<div class="hdone">✅ 맞았어요: ${ck.map((c,j)=>`${c.l} ${c.ch?ckLabel(c):Number.isInteger(c.a)?c.a:esc(String((a.v||[])[j]??c.a))}${ckUnit(c)}`).join(', ')}</div>`;
   const ansTxt=()=>ck.map(c=>`${c.l} <b>${ckVal(c)}</b>${ckUnit(c)}`).join(', ');
-  if(a&&!a.gave&&(a.n||0)>=tryLim(ck)) return `<div class="hdone" style="background:#fff6d6;border-color:#e8c547;color:var(--ink)">💡 ${tryLim(ck)>1?'두 번 ':''}틀렸어요. 정답: ${ansTxt()} → 종이에 옮겨 쓰고, 힌트를 다시 읽으며 왜 그런지 생각해 봐요.</div>`;
+  if(a&&!a.gave&&(a.n||0)>=tryLim(ck)) return hintWrongHTML(ck,a,ansTxt);
   if(a&&a.gave) return `<div class="hdone" style="background:#f3f0ea;border-color:#cdbfa6;color:var(--ink)">🏳 포기했어요. 정답: ${ansTxt()} → 종이에 옮겨 쓰고, 왜 그런지 힌트를 다시 읽어 봐요.</div>`;
   if(!active) return '';
   const last=a&&Array.isArray(a.v)?a.v:[];
   return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<div class="chl"><span>${c.l}${c.multi?' <span class="muted" style="font-weight:400">(맞는 것을 모두)</span>':''}</span><div class="hopts" ${c.multi?'data-multi="1"':''}><input type="hidden" class="hin" value="">${c.ch.map((o,k)=>`<button type="button" class="hopt" onclick="pickHint(this,${k})">${o}</button>`).join('')}</div></div>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
     <button class="acc" onclick="checkHint('${p.id}',${i})">답 확인</button><button class="ghost" onclick="giveUpHint('${p.id}',${i})">🏳 포기</button>
-    <div class="hm" id="hm">${a&&a.n?`아직 아니에요 (${a.n}번 시도). 힌트를 다시 읽고 종이에 써 보세요.`:(tryLim(ck)>1?'답을 적고 확인을 누르세요. 맞히면 다음 힌트를 바로 볼 수 있어요.':ck.some(c=>c.multi)?'맞는 것을 모두 골라요. 기회는 한 번이에요.':'잘 생각해서 하나만 골라요. 기회는 한 번이에요.')}</div></div>`;
+    <div class="hm ${a&&a.n?'wrong':''}" id="hm">${a&&a.n?`✕ 아직 아니에요 (${a.n}번 시도). 힌트를 다시 읽고 종이에 써 보세요.`:(tryLim(ck)>1?'답을 적고 확인을 누르세요. 맞히면 다음 힌트를 바로 볼 수 있어요.':ck.some(c=>c.multi)?'맞는 것을 모두 골라요. 기회는 한 번이에요.':'잘 생각해서 하나만 골라요. 기회는 한 번이에요.')}</div></div>`;
 }
+/* 힌트 질문을 틀렸을 때: 빨간 테두리 상자 + 큰 ✕, 보기마다 내가 고른 것 ✕ / 정답 ✔, 고른 오답의 까닭(why) 한 줄 */
+function ckPicked(c,raw){ return String(raw??'').split(',').filter(x=>x!=='').map(Number); }
+function ckWhys(c,raw){ return c.why? ckPicked(c,raw).filter(k=>!(c.multi?c.a.includes(k):c.a===k)).map(k=>c.why[k]).filter(Boolean) : []; }
+function hintWrongHTML(ck,a,ansTxt){
+  const ks=a.k||[];
+  const body=ck.map((c,j)=>{
+    if(!c.ch) return `<div class="hw-row">${c.l} <span class="hw-mine">${esc(String((a.v||[])[j]??''))}${ckUnit(c)} ✕</span> → 정답 <b>${ckVal(c)}</b>${ckUnit(c)}</div>`;
+    const pk=ckPicked(c,ks[j]), good=k=>c.multi?c.a.includes(k):c.a===k;
+    const opts=c.ch.map((o,k)=>{ const me=pk.includes(k), g=good(k);
+      const cls= me&&!g?'bad': g?'ok':'';
+      const tag= me&&!g?'<b class="hw-x">✕ 내가 고름</b>': g&&me?'<b class="hw-o">✔ 맞게 고름</b>': g?'<b class="hw-o">✔ 정답 (놓침)</b>':'';
+      return `<li class="${cls}">${o} ${tag}</li>`; }).join('');
+    const ws=ckWhys(c,ks[j]).map(w=>`<div class="hw-why">🔎 ${w}</div>`).join('');
+    return `<div class="hw-row">${c.l}<ul class="hw-opts">${opts}</ul>${ws}</div>`; }).join('');
+  return `<div class="hwrong"><div class="hw-h"><span class="hw-big">✕</span> ${tryLim(ck)>1?'두 번 ':''}틀렸어요</div>${body}
+    <div class="hw-ans">정답: ${ansTxt()}</div><div class="hw-do">✏ 정답을 종이에 옮겨 쓰고, 힌트를 다시 읽으며 왜 그런지 생각해 봐요.</div></div>`; }
 /* 힌트 질문 보기: 눌러서 고르고(다시 누르면 바꾸기) → 답 확인 */
 function pickHint(b,k){ const g=b.parentNode, inp=g.querySelector('.hin'), multi=!!g.dataset.multi; g.classList.remove('bad','good');
   if(multi) b.classList.toggle('sel'); else g.querySelectorAll('.hopt').forEach((x,j)=>x.classList.toggle('sel',j===k));
@@ -776,7 +805,7 @@ function checkHint(pid,i){
   const oks=ck.map((c,j)=>{ if(c.multi) return ckMultiEq(raw[j],c.a); if(c.ch) return +raw[j]===c.a; const x=hintNum(raw[j]); return x!=null&&Math.abs(x-c.a)<1e-6; });
   const vs=ck.map((c,j)=>c.multi?raw[j].split(',').map(k=>String(c.ch[+k]||'').replace(/<[^>]+>/g,'')).join(' · '):c.ch?String(c.ch[+raw[j]]||'').replace(/<[^>]+>/g,''):raw[j]);
   const prev=hintAns(pid,i)||{}, ok=oks.every(Boolean);
-  const h=Object.assign({},REC.hint[pid]); h.ha=Object.assign({},h.ha); h.ha['h'+(i+1)]={v:vs, ok, n:(prev.n||0)+1};
+  const h=Object.assign({},REC.hint[pid]); h.ha=Object.assign({},h.ha); h.ha['h'+(i+1)]={v:vs, k:raw, ok, n:(prev.n||0)+1};
   if(ok) h.t=0;                      // 기다림 끝
   REC.hint[pid]=h; saveRec(); send({t:'hint',pid,lv:hintLv(pid)});
   if(ok){ toast(hintLv(pid)<p.hints.length?'맞아요! 다음 힌트를 바로 볼 수 있어요':'맞아요! 이제 다시 풀어 봐요'); render(); reveal('.next'); return; }
@@ -784,7 +813,8 @@ function checkHint(pid,i){
   ins.forEach((x,j)=>{ const el=x.type==='hidden'?x.parentNode:x; el.classList.toggle('bad',!oks[j]); el.classList.toggle('good',oks[j]); });
   { const pl=box.closest('.hcard')&&box.closest('.hcard').querySelector('.prelink'); if(pl) pl.outerHTML=preLink(p,i); }   // 틀리면 🧩 버튼을 눈에 띄게
   const fast=UI.hT&&Date.now()-UI.hT<3000;   /* 3초 안에 틀리면 찍은 것으로 보고 물음부터 다시 읽게 */
-  const m=box.querySelector('#hm'); if(m) m.textContent=fast?'무엇을 묻고 있는지 먼저 확인해 봐요. 힌트를 천천히 다시 읽어요.':`아직 아니에요 (${h.ha['h'+(i+1)].n}번 시도).${ck.length>1?' 빨간 칸을 다시 생각해 보세요.':''} 힌트를 다시 읽고 종이에 써 보세요.`;
+  const m=box.querySelector('#hm'); if(m){ m.classList.add('wrong'); const ws=ck.flatMap((c,j)=>ckWhys(c,raw[j])); if(ws.length){ m.innerHTML=`<b>✕ 아직 아니에요</b> (${h.ha['h'+(i+1)].n}번 시도)<br>🔎 ${ws.join('<br>🔎 ')}`; return; } }
+  if(m) m.textContent=fast?'무엇을 묻고 있는지 먼저 확인해 봐요. 힌트를 천천히 다시 읽어요.':`✕ 아직 아니에요 (${h.ha['h'+(i+1)].n}번 시도).${ck.length>1?' 빨간 칸을 다시 생각해 보세요.':''} 힌트를 다시 읽고 종이에 써 보세요.`;
 }
 /* 첫 차시: 힌트 질문을 도저히 모르겠으면 포기 → 정답을 보여 줌 (포인트 없음, 다음 힌트 기다리는 시간은 그대로) */
 function fmtAns(x){ for(let d=2;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return n+'/'+d; } return +x.toFixed(2); }
