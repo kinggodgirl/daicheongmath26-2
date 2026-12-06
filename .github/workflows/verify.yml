@@ -1,0 +1,20 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 문법·단원·힌트 검사
+        run: node tests/verify.mjs
+      - name: 브라우저로 두 폭 열어 보기
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node tests/smoke.mjs
