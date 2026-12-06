@@ -13,7 +13,7 @@ problem:
    hints:[
      `✔ 원하는 결과 하나를 적어 봐요. (예: <i class="mv">a</i> 홀수, <i class="mv">b</i> 홀수) 먼저 반대쪽 확률을 구해요. <i class="mv">a</i>가 짝수일 확률과 <i class="mv">b</i>가 홀수일 확률은?`,
      `⑴ 아래 표의 네 칸 중 <i class="mv">a</i> + <i class="mv">b</i>가 짝수인 칸은 어디일까요? <i class="mv">a</i>와 <i class="mv">b</i>는 서로 영향을 주지 않으니 칸마다 두 확률을 곱해 적어요. (네 칸의 합은 1이 돼요)<table class="ftab" style="margin-top:6px"><tr><th></th><th><i class="mv">b</i> 홀수<br>□</th><th><i class="mv">b</i> 짝수<br>${F(2,3)}</th></tr><tr><th><i class="mv">a</i> 홀수<br>${F(3,7)}</th><td>곱 = ?</td><td>곱 = ?</td></tr><tr><th><i class="mv">a</i> 짝수<br>□</th><td>곱 = ?</td><td>곱 = ?</td></tr></table>⑵ <i class="mv">ab</i>가 짝수인 칸이 많다면, 반대 사건(<i class="mv">ab</i>가 홀수)을 구하는 게 더 쉬울까요?`,
-     `첫 줄을 써 봐요. (<i class="mv">a</i>, <i class="mv">b</i>가 모두 홀수일 확률) = □`
+     `표의 네 칸을 채워 봐요. <i class="mv">a</i> 홀·<i class="mv">b</i> 홀 = ${F(3,7)} × ${F(1,3)} = □ · <i class="mv">a</i> 홀·<i class="mv">b</i> 짝 = ${F(3,7)} × ${F(2,3)} · <i class="mv">a</i> 짝·<i class="mv">b</i> 홀 = ${F(4,7)} × ${F(1,3)} · <i class="mv">a</i> 짝·<i class="mv">b</i> 짝 = ${F(4,7)} × ${F(2,3)}`
    ],
    checks:[ [{l:'a가 짝수',a:4/7,u:'',ph:'예: 1/2'},{l:'b가 홀수',a:1/3,u:'',ph:'예: 1/2'}], [{l:'a + b가 짝수인 때',ch:['둘 다 홀수 또는 둘 다 짝수','하나는 홀수, 하나는 짝수','둘 다 짝수일 때만'],a:0,u:''}], [{l:'모두 홀수일 확률',a:1/7,u:'',ph:'예: 1/2'}] ],
    pre:['FRAC','ODD','FMUL'],
