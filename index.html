@@ -23,8 +23,8 @@ try{ MathfieldElement.soundsDirectory=null; mathVirtualKeyboard.layouts=[{label:
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="units/list.js?v=20261206.25"></script>
-<script src="points.js?v=20261206.25"></script>
+<script src="units/list.js?v=20261206.26"></script>
+<script src="points.js?v=20261206.26"></script>
 <style>
 .wrap{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 /* 첫 화면 */
@@ -356,7 +356,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.25;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.26;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -428,7 +428,7 @@ function render(){
   else if(UI.view==='vid') v.innerHTML=viewVid();
   else if(UI.view==='pre') v.innerHTML=viewPre();
   else v.innerHTML=viewList();
-  const inp=v.querySelector('input.ans'); if(inp){ inp.focus({preventScroll:true}); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') basSubmitNum(); }); }
+  const inp=v.querySelector('.ans'); if(inp&&UI.view==='bt'){ try{ inp.focus({preventScroll:true}); }catch(e){} }
   document.body.classList.toggle('focus', UI.view==='prob');
   reportLoc(); tick();
 }
@@ -970,6 +970,8 @@ function vidDone(D){ if(D.counted||MIRROR) return; D.counted=true; const x=Objec
 /* ✏️ 수식 입력 칸 (MathLive): π·분수를 패드 키보드로. 읽을 때는 '56/3π' 같은 글자로 바꿔서 예전 채점 그대로 */
 function mfHTML(cls,val,ph,onEnter,w){ if(!window.MathfieldElement) return `<input class="${cls}" type="text" autocomplete="off" placeholder="${esc(ph||'')}" value="${esc(val)}" ${w?`style="width:${w}px"`:''} ${onEnter?`onkeydown="if(event.key==='Enter')${onEnter}"`:''}>`;
   return `<math-field class="${cls} mf" math-virtual-keyboard-policy="auto" smart-fence="off" placeholder="${esc(ph||'')}" ${w?`style="min-width:${w}px"`:''} ${onEnter?`onkeydown="if(event.key==='Enter'){event.preventDefault();${onEnter}}"`:''}>${esc(val)}</math-field>`; }
+/* 기초 연습 단계 답 보여 주기: 정수는 그대로, 아니면 분수 모양(4/13 → 분수 그림) */
+function numShow(x){ if(typeof x!=='number'||Number.isInteger(x)) return x; const f=String(fmtAns(x)).split('/'); return f.length===2? ULIB.FR(f[0],f[1]) : f[0]; }
 function fieldVal(el){ if(!el) return ''; if(el.tagName!=='MATH-FIELD') return String(el.value||'').trim();
   let v=''; try{ v=el.getValue('ascii-math'); }catch(e){ v=el.value||''; }
   return String(v).replace(/\\pi|pi/g,'π').replace(/xx|\*|\\times/g,'×').replace(/\s+/g,'').replace(/−/g,'-').trim(); }
@@ -1045,7 +1047,7 @@ function viewBT(){
     h+=choiceBtns(it.choices,'basPickMC',{done:S.done,ok:it.ok,picked:S.picked,wide:it.wide,also:it.also});
   } else if(S.mode==='direct'){
     if(S.free&&!S.done){ const x=S.full[0]; h+=`<div style="margin-top:10px"><button class="ghost mini" onclick="UI.BS.penOn=!UI.BS.penOn;render()">${S.penOn?'🖍 형광펜 끄기':'🖍 형광펜 켜기'}</button></div>`+(S.penOn?(x.kind==='label'?labelPanel(x,true):markPanel(x,true)):''); }
-    h+= S.done? '' : `<div class="numin"><input class="ans" type="text" inputmode="${INPM}" autocomplete="off"><span class="sfx">${it.suffix}</span><button class="acc" onclick="basSubmitNum()">확인</button></div>`;
+    h+= S.done? '' : `<div class="numin">${mfHTML('ans','','','basSubmitNum()',110)}<span class="sfx">${it.suffix}</span><button class="acc" onclick="basSubmitNum()">확인</button></div>`;
     if(S.msg) h+=`<div class="msg ${S.msgOk?'r':'w'}">${S.msg}</div>`;
   } else {
     if(S.msg && S.si===0 && !S.tries) h+=`<div class="msg w">${S.msg}</div>`;
@@ -1057,11 +1059,11 @@ function viewBT(){
         if(x.kind==='mark') row+=markPanel(x,false);
         else if(x.kind==='label') row+=labelPanel(x,false);
         else if(x.kind==='mc') row+=choiceBtns(x.choices,'basPickStep',{done:false,wide:x.wide});
-        else if(x.kind==='nums') row+=`<div class="numin">${x.pre?`<span class="sfx">${x.pre}</span>`:''}${x.ans.map(()=>`<input class="ans" type="text" inputmode="${INPM}" autocomplete="off" style="width:70px">`).join(`<span class="sfx">${x.sep||','}</span>`)}<button class="acc" onclick="basSubmitNum()">확인</button></div>`;
-        else row+=`<div class="numin"><input class="ans" type="text" inputmode="${INPM}" autocomplete="off"><span class="sfx">${x.suffix||''}</span><button class="acc" onclick="basSubmitNum()">확인</button></div>`;
+        else if(x.kind==='nums') row+=`<div class="numin">${x.pre?`<span class="sfx">${x.pre}</span>`:''}${x.ans.map(()=>mfHTML('ans','','','basSubmitNum()',70)).join(`<span class="sfx">${x.sep||','}</span>`)}<button class="acc" onclick="basSubmitNum()">확인</button></div>`;
+        else row+=`<div class="numin">${mfHTML('ans','','','basSubmitNum()',110)}<span class="sfx">${x.suffix||''}</span><button class="acc" onclick="basSubmitNum()">확인</button></div>`;
         if(S.tries) row+=`<div class="msg w">${(x.kind==='mark'||x.kind==='label')&&S.markMsg?S.markMsg+' ':''}다시 생각해 봐요. (한 번 더 틀리면 답을 알려 줄게요)</div>`;
       } else {
-        const v= x.kind==='mark'? markSummary() : x.kind==='label'? labelSummary(x) : x.kind==='mc'? x.choices[x.ok] : x.kind==='nums'? `${x.pre?x.pre+' ':''}${x.ans.join(` ${x.sep||','} `)}` : `${x.suffix==='배'&&x.ans<1&&x.ans>0?'1/'+Math.round(1/x.ans):x.ans} ${x.suffix||''}`;
+        const v= x.kind==='mark'? markSummary() : x.kind==='label'? labelSummary(x) : x.kind==='mc'? x.choices[x.ok] : x.kind==='nums'? `${x.pre?x.pre+' ':''}${x.ans.join(` ${x.sep||','} `)}` : `${x.suffix==='배'&&x.ans<1&&x.ans>0?'1/'+Math.round(1/x.ans):numShow(x.ans)} ${x.suffix||''}`;
         row+=`<div class="msg ${S.rev[i]?'':'r'}">${S.rev[i]?'정답은 ':'✔ '}${v}</div>`;
       }
       return row+`</div>`; }).join('')}</div>`;
@@ -1137,13 +1139,13 @@ function parseNum(v){
 function numEq(v,a){ const x=parseNum(v); return x!=null && Math.abs(x-a)<1e-9; }
 function basPickMC(i){ const S=UI.BS; if(S.done) return; const al=(S.it.also||{})[i]; S.picked=i; S.wrong= i!==S.it.ok && al==null; S.alsoMsg= i!==S.it.ok ? al||'' : ''; basFinish(); }
 function basSubmitNum(){
-  const S=UI.BS, inp=document.querySelector('#view input.ans'); if(!inp||S.done) return; const v=inp.value.trim();
+  const S=UI.BS, inp=document.querySelector('#view .ans'); if(!inp||S.done) return; const v=fieldVal(inp);
   const cs=S.mode==='steps'&&S.it.steps[S.si];
-  if(cs&&cs.kind==='nums'){ const ins=[...document.querySelectorAll('#view input.ans')], vs=ins.map(x=>x.value.trim()); if(vs.some(x=>!x)) return;
+  if(cs&&cs.kind==='nums'){ const ins=[...document.querySelectorAll('#view .ans')], vs=ins.map(fieldVal); if(vs.some(x=>!x)) return;
     if(vs.some(x=>parseNum(x)==null)){ toast('숫자만 넣어 주세요'); return; }
     basStep(vs.every((x,j)=>numEq(x,cs.ans[j]))); return; }
   if(!v) return;
-  if(parseNum(v)==null){ toast('숫자만 넣어 주세요. (π와 단위는 칸 옆에 있어요 · 분수는 3/2처럼)'); inp.select(); return; }
+  if(parseNum(v)==null){ toast('숫자만 넣어 주세요. 분수는 칸을 누르면 나오는 키보드의 분수 버튼으로 적어요'); try{ inp.focus(); }catch(e){} return; }
   if(S.mode==='direct'){
     if(numEq(v,S.it.ans)){ S.msg=''; basFinish(); }
     else { S.wrong=true; S.ws=S.ws||-1; if(S.full){ S.it.steps= S.free? S.full.slice() : S.full.slice(1); S.after=null; } if(S.it.steps.length){ S.mode='steps'; S.si=0; S.tries=0; S.msg='아쉬워요. 단계로 나눠서 다시 풀어 봐요.'; } else { basFinish(); } render(); }
@@ -1195,11 +1197,11 @@ function viewMix(){
     <div class="card"><div class="pbox ${it.fig?'':'nofig'}"><div class="ptext">${it.text.replace(/<span data-r[^>]*>|<\/span>/g,'')}</div>${it.fig?`<div class="figw">${it.fig}</div>`:''}</div>`;
   if(q.rule==null) h+=`<div style="font-weight:900;margin-top:12px">💡 이 문제에 쓸 핵심 생각은?</div><div class="causes">${ts.map(b=>`<button onclick="mixRule('${b.k}')">${b.rule}</button>`).join('')}</div>`;
   else { h+=`<div class="rulebox ${q.rule?'ok':''}">💡 쓸 생각: <b>${BBY[q.k].rule}</b>${q.rule?' ✔':' (다른 것을 골랐어요)'}</div>`;
-    h+=`<div class="numin"><input class="mix-in" type="text" inputmode="${INPM}" autocomplete="off" onkeydown="if(event.key==='Enter')mixAns()"><span class="sfx">${it.suffix||''}</span><button class="acc" onclick="mixAns()">확인 (한 번)</button></div>`; }
+    h+=`<div class="numin">${mfHTML('mix-in','','','mixAns()',110)}<span class="sfx">${it.suffix||''}</span><button class="acc" onclick="mixAns()">확인 (한 번)</button></div>`; }
   return h+`</div>`;
 }
 function mixRule(k){ const M=UI.MX, q=M.qs[M.i]; q.rule=(k===q.k); mixSave(); render(); }
-function mixAns(){ const M=UI.MX, q=M.qs[M.i], inp=document.querySelector('#view input.mix-in'); if(!inp) return; const v=inp.value.trim(); if(!v) return;
+function mixAns(){ const M=UI.MX, q=M.qs[M.i], inp=document.querySelector('#view .mix-in'); if(!inp) return; const v=fieldVal(inp); if(!v) return;
   if(parseNum(v)==null){ toast('숫자만 넣어 주세요 (π와 단위는 칸 옆에)'); return; }
   q.ans=numEq(v,q.it.ans); toast(q.ans?'⭕ 정답!':`❌ 정답은 ${Number.isInteger(q.it.ans)?q.it.ans:fmtAns(q.it.ans)}`); M.i++; mixSave(); render(); window.scrollTo(0,0); }
 function mixSave(){ const M=UI.MX; REC.mix={at:M.at, n:M.qs.filter(q=>q.ans!=null).length, ok:M.qs.filter(q=>q.ans===true).length, rok:M.qs.filter(q=>q.rule===true).length, done:M.i>=M.qs.length}; saveRec(); send({t:'mix'}); }
