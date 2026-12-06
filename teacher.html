@@ -182,7 +182,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VER=20261206.11;            // index.html 과 같은 값이어야 함
+const APP_VER=20261206.12;            // index.html 과 같은 값이어야 함
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 새로고침해 보고, 그래도 안 되면 저장소의 units 폴더(단원 파일, _lib.js, list.js)를 확인하세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, G=U.groups, BT=U.basicTypes;
 const PBY=Object.fromEntries(P.map(p=>[p.id,p])), TBY=Object.fromEntries(TW.concat(TW2).map(t=>[t.id,t])), T2OF=Object.fromEntries(TW2.map(t=>[t.of,t])), TOF=Object.fromEntries(TW.map(t=>[t.of,t])), BBY=Object.fromEntries(BT.map(b=>[b.k,b]));
@@ -325,6 +325,8 @@ const okPid=pid=>!!PBY[pid], okTid=tid=>!!TBY[tid], okB=k=>!!BBY[k];
 function mergeRec(r,x){
   for(const pid in (x.diag||{})) if(okPid(pid)&&['o','t','x'].includes(x.diag[pid])&&!r.diag[pid]) r.diag[pid]=x.diag[pid];
   for(const pid in (x.seen||{})) if(okPid(pid)) r.seen[pid]=true;
+  for(const pid in (x.ans||{})) if(okPid(pid)&&!(r.ans||{})[pid]){ const y=x.ans[pid]||{}, v=Array.isArray(y.v)?y.v:Object.values(y.v||{});
+    r.ans=Object.assign({},r.ans,{[pid]:{v:v.slice(0,5).map(z=>String(z).slice(0,20)), ok:!!y.ok, red:!!y.red, why:String(y.why||'').slice(0,160)}}); }
   for(const pid in (x.hint||{})) if(okPid(pid)){ const h=r.hint[pid]||{}, y=x.hint[pid]||{}; r.hint[pid]={lv:Math.min(PBY[pid].hints.length,Math.max(h.lv||0,+y.lv||0)), sol:!!(h.sol||y.sol)};
     const ha={}; for(const q in Object.assign({},h.ha,y.ha)){ if(!/^h\d{1,2}$/.test(q)) continue; const a=(y.ha||{})[q]||(h.ha||{})[q]; const v=Array.isArray(a.v)?a.v:Object.values(a.v||{}); ha[q]={ok:!!a.ok, n:Math.min(999,+a.n||0), v:v.slice(0,5).map(z=>String(z).slice(0,20))}; if(a.gave&&!a.ok) ha[q].gave=true; }
     if(Object.keys(ha).length) r.hint[pid].ha=ha; }
@@ -487,15 +489,24 @@ function panelProb(){
       <div class="stat" style="cursor:pointer" onclick="toggleNames('${k}')">처음에 막힘(△×) <b>${stuck.length}</b> → 다시 풀어 해결 <b>${solved.length}</b>${solved.length?` <span class="m">(힌트로 ${byHint} · 풀이 보고 ${bySol})</span>`:''} · 아직 <b style="color:var(--x)">${notYet.length}</b>
         ${t.none?'':`&nbsp;|&nbsp; 확인 문제 <b>${right}</b>/${ts.sub} 정답${ts.open-ts.sub>0?` <span class="m">(푸는 중 ${ts.open-ts.sub})</span>`:''}`}${T2OF[p.id]?(()=>{ const t2=T2OF[p.id], s2=twinStats(t2,names); return s2.open?` · 재확인 <b>${s2.by[t2.ok].length}</b>/${s2.sub} 회복${s2.open-s2.sub>0?` <span class="m">(푸는 중 ${s2.open-s2.sub})</span>`:''}`:''; })():''}
         ${Object.keys(causes).length?` &nbsp;|&nbsp; 막힌 이유: ${Object.entries(causes).map(([cc,v])=>`${CN[cc]} <b>${v}</b>`).join(' · ')}`:''} <span class="m">▾</span></div>
-      ${helpLevel(p,names)}
+      ${helpLevel(p,names)}${ansLine(p,names)}
       ${OPEN[k]?`<div class="names"><b>아직 못 푼 학생:</b> ${tags(notYet.map(x=>{const hh=R(x).hint[p.id]; const ms=hintMiss(R(x),p).filter(m=>m.i===(hh&&hh.lv)); const ek=(R(x).err||{})[p.id]; return x+(hh&&hh.lv?` (힌트${hh.lv}${ms.length?(ms[0].gave?' 🏳포기':` 답 ❌${ms[0].n}`):''})`:'')+(ek?` 🔎${CN[ek]||''}`:'');}))}<br><b>확인 문제 틀림:</b> ${tags(names.filter(x=>{const y=R(x).twin[t.id]; return y&&y.a!=null&&y.a!==t.ok;}).map(x=>x+t2Tag(R(x),p.id)))}</div>`:''}</div>`; });
   h+=`<div class="grp" style="margin-top:20px"><b>학생별 현황</b> · 기호=채점, H=연 힌트 수, ✔=다시 풀어 해결, ⭕❌=확인 문제</div>`;
   h+=`<table class="mx"><tr><th>학생</th>${P.map(p=>`<th>${p.no}</th>`).join('')}<th>기초 ⭐</th></tr>`+names.map(n=>{ const r=R(n);
     return `<tr><td class="nm">${esc(n)}</td>${P.map(p=>{ const d=r.diag[p.id], hh=r.hint[p.id], sv=r.solved[p.id], x=r.twin[TOF[p.id].id], tw=(x&&x.a!=null?(x.a===TOF[p.id].ok?'⭕':'❌'):(x&&x.open?'…':''))+(tw2Mark(r,p.id)), cls=/⭕$/.test(tw)?'ok':/❌$/.test(tw)?'bad':'';
-      return `<td class="${cls}">${d?`<span class="mk ${d}">${MK[d]}</span>`:'·'} <span class="lv">${hh&&hh.lv?'H'+hh.lv:''}${hh&&hh.sol?'풀':''}</span>${sv?'✔':''}${tw}</td>`; }).join('')}
+      const an=(r.ans||{})[p.id];
+      return `<td class="${cls}" ${an?`title="적은 답: ${esc((an.v||[]).join(', '))} ${an.ok?'⭕':'❌'}"`:''}>${d?`<span class="mk ${d}">${MK[d]}</span>`:'·'} <span class="lv">${hh&&hh.lv?'H'+hh.lv:''}${hh&&hh.sol?'풀':''}</span>${sv?'✔':''}${tw}</td>`; }).join('')}
       <td>${BT.filter(b=>r.bas[b.k]&&r.bas[b.k].star).map(b=>b.k).join(' ')}</td></tr>`; }).join('')+`</table>`;
   return h;
 }
+/* ① 도전에서 학생이 적은 답: 전부 늘어놓지 않고 '많이 나온 오답' 3개만 묶어서. 누르면 이름이 펼쳐져요 */
+function ansKey(v){ return v.map(s=>{ const t=String(s).replace(/[()\s]/g,''), m=t.match(/^(-?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); if(!m) return t; const x=m[2]?(+m[1])/(+m[2]):+m[1]; for(let d=1;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return d===1?String(n):n+'/'+d; } return String(+x.toFixed(3)); }).join(' , '); }
+function ansLine(p,names){ if(!p.inp&&!p.pick) return ''; const sub=names.filter(n=>(R(n).ans||{})[p.id]); if(!sub.length) return '';
+  const ok=sub.filter(n=>R(n).ans[p.id].ok), g={};
+  for(const n of sub){ const a=R(n).ans[p.id]; if(a.ok) continue; const key=ansKey(a.v||[]); (g[key]=g[key]||{n:[],why:a.why}).n.push(n); }
+  const top=Object.entries(g).sort((a,b)=>b[1].n.length-a[1].n.length), k='a'+p.id, rest=top.slice(3).reduce((s,[,x])=>s+x.n.length,0);
+  return `<div class="stat" style="cursor:pointer" onclick="toggleNames('${k}')">✏️ 적은 답 <b>${ok.length}</b>/${sub.length} 정답${top.length?' · 많이 나온 오답: '+top.slice(0,3).map(([v,x])=>`<b>${esc(v)}</b> ${x.n.length}명`).join(' · ')+(rest?` · 그 밖 ${rest}명`:''):''} <span class="m">▾</span></div>
+    ${OPEN[k]?`<div class="names">${top.slice(0,3).map(([v,x])=>`<b>${esc(v)}</b>${x.why?` <span class="m">→ ${esc(x.why)}</span>`:''}<br>${tags(x.n)}`).join('<br>')}${rest?`<br><b>그 밖의 오답</b> ${tags(top.slice(3).flatMap(([v,x])=>x.n.map(n=>n+' '+v)))}`:''}</div>`:''}`; }
 /* 도움 받은 정도 (노하우 6-3: 한 번에 / 힌트 몇 칸 뒤 / 풀이 봄 / 아직 / 안 풂) — 반에 어려운 문제를 한눈에 */
 function helpLevel(p,names){ const c={o:0,h1:0,h2:0,h3:0,sol:0,stuck:0,none:0};
   for(const x of names){ const r=R(x), d=r.diag[p.id], sv=r.solved[p.id];
