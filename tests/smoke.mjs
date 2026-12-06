@@ -39,6 +39,11 @@ for(const u of unitList()) for(const [w,h] of [[360,740],[1024,768]]){
     if(leak) errs.push(`${id}: 막혔어요 → 힌트 화면에 문제 정답이 보여요 (${leak})`);
     if(shots){ fs.mkdirSync(shots,{recursive:true}); await pg.screenshot({path:path.join(shots,`${u.id}-${w}-${id}.png`)}); }
   }
+  /* 맞힌 문제(확인 문제만 남음)를 '다음 문제'로 다시 추천하면 안 돼요 */
+  const again = await pg.evaluate(()=>{ const p=P[0], keep=REC.diag[p.id]; REC.diag[p.id]='o';
+    const a=nextProb(), b=nextProb(p); if(keep===undefined) delete REC.diag[p.id]; else REC.diag[p.id]=keep; render();
+    return [a,b].some(x=>x&&x.id===p.id)? p.id : null; });
+  if(again) errs.push(`${again}: 맞힌 문제를 다음 문제로 다시 추천해요`);
   await pg.evaluate(()=>go('bas')); await pg.waitForTimeout(60);
   for(const k of await pg.evaluate(()=>window.UNIT.basicTypes.map(b=>b.k))){ await pg.evaluate(k=>go('bt',k), k); await pg.waitForTimeout(30); }
   if(shots){ await pg.evaluate(()=>go('list')); await pg.screenshot({path:path.join(shots,`${u.id}-${w}-list.png`), fullPage:true}); }
