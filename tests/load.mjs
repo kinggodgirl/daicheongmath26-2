@@ -16,7 +16,9 @@ export function loadUnit(id){
   const ctx = {console, Math, JSON, Number, String, Array, Object, Set, Map};
   ctx.window = ctx;
   vm.createContext(ctx);
-  for(const f of ['units/_lib.js','units/_prereq.js',`units/${id}.js`]) vm.runInContext(read(f), ctx, {filename:f});
+  const u = unitList().find(x => x.id === id) || {};
+  const files = u.files ? u.files.map(f => `units/${id}/${f}.js`) : [`units/${id}.js`];
+  for(const f of ['units/_lib.js','units/_prereq.js',...files]) vm.runInContext(read(f), ctx, {filename:f});
   return ctx;
 }
 /* 화면에 보이는 글자만 (태그 빼기) */

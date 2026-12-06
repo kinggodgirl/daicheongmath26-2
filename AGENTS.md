@@ -9,7 +9,9 @@
 | `index.html` | 학생 화면 (패드·휴대폰) | 문제 화면을 바꿀 땐 그리기 함수를 고치기보다 감싸요 |
 | `teacher.html` | 교사 화면 (컴퓨터) | 기록은 **읽기만**. 판정은 학생 화면과 같은 규칙 |
 | `units/list.js` | 단원 목록 (맨 위가 기본) | 새 단원 = 한 줄 |
-| `units/probability-review.js` | 확률 단원 내용: 문제·힌트·풀이·확인 문제·기초 연습 | **글만 고칠 땐 이 파일만** |
+| `units/probability-review/p01.js`~`p14.js` | 번호별 문제: 교과서 문제·힌트·풀이·그림 + 확인·재확인 문제 + 기초 연결 | **그 번호만 고칠 땐 그 파일만** |
+| `units/probability-review/_common.js` | 확률 단원 공용: 그림 도구(box·tx), GROUPS, ORQ, RULE_ADD/MUL, UB.add | 바꾸면 모든 문제에 영향 |
+| `units/probability-review/_unit.js` | 기초 연습 K1~K6 만들기, 막힌 이유, window.UNIT 묶기(번호순 정렬) | |
 | `units/_prereq.js` | 🧩 선수지식 (설명 + 연습 3문제) | 새 열쇠는 한 묶음 |
 | `units/_lib.js` | 단원이 함께 쓰는 그림·글자 도구 | 바꾸면 모든 단원이 바뀌어요 |
 | `units/_template.js` | 새 단원 틀 | |

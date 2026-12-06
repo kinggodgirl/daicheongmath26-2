@@ -11,7 +11,7 @@ let fail = 0;
 const ok = m => console.log('  ✔ ' + m), bad = m => { fail++; console.log('  ✘ ' + m); };
 
 console.log('■ 문법');
-const jsFiles = ['firebase-config.js','points.js','baseball.js','anim/star.js', ...fs.readdirSync(path.join(ROOT,'units')).map(f=>'units/'+f)];
+const jsFiles = ['firebase-config.js','points.js','baseball.js','anim/star.js', ...fs.readdirSync(path.join(ROOT,'units'),{recursive:true}).filter(f=>f.endsWith('.js')).map(f=>'units/'+f)];
 for(const f of jsFiles){ try{ new vm.Script(read(f), {filename:f}); ok(f); }catch(e){ bad(`${f}: ${e.message}`); } }
 for(const f of ['index.html','teacher.html']){
   const html = read(f), re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g; let m, i = 0;

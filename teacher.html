@@ -613,7 +613,7 @@ function panelBas(){
   return h;
 }
 function panelPreview(){
-  let h=`<div class="tool"><span class="muted">학생에게 보이는 힌트·풀이·확인 문제예요. 문구는 <b>units/${U.id}.js</b>에서 고칠 수 있어요.</span><button class="ghost sm" onclick="$('panel').dataset.pv='';render()">기초 연습 예시 새로 만들기</button></div>`;
+  let h=`<div class="tool"><span class="muted">학생에게 보이는 힌트·풀이·확인 문제예요. 문구는 <b>${(window.UNIT_FILES||[]).length>1?`units/${U.id}/p01.js ~`:`units/${U.id}.js`}</b>에서 고칠 수 있어요.</span><button class="ghost sm" onclick="$('panel').dataset.pv='';render()">기초 연습 예시 새로 만들기</button></div>`;
   for(const p of P) h+=`<div class="pv"><div class="q"><div><b style="font-size:20px">${p.no}</b>${p.lv?` <span style="color:var(--ask)">${'●'.repeat(p.lv)}${'○'.repeat(3-p.lv)}</span>`:''}${p.review===false?' <span class="rv">선생님 검토 전</span>':''} <span class="muted">${G[p.group].name} · 막히면 권할 기초: ${((U.basicFor||{})[p.id]||[]).map(k=>BBY[k].name).join(', ')}</span><div class="ptext" style="margin-top:4px">${p.text}</div>
       <div style="margin-top:6px;color:var(--acc);font-weight:700">정답: ${p.ans}</div><ol>${p.hints.map(x=>`<li>${x}</li>`).join('')}</ol>
       <div style="margin-top:8px;background:var(--o-soft);border-radius:10px;padding:10px"><b>풀이</b><br>${p.sol}<div style="margin-top:6px;font-weight:900">💡 ${p.rule}</div></div></div><div>${p.fig?p.fig():''}</div></div></div>`;

@@ -516,7 +516,7 @@ function pinText(){
   const L=[`📍 ${U.title} (${U.id}) · 버전 ${APP_VER}`, `화면: ${locText()}`], v=UI.view;
   let go=v;
   if(v==='prob'){ const p=PBY[UI.pid], s=stOf(p); go=p.id;
-    L.push(`문제: ${p.no}번 ${p.title} · id ${p.id} · 파일 units/${U.id}.js`);
+    L.push(`문제: ${p.no}번 ${p.title} · id ${p.id} · 파일 ${(window.UNIT_FILES||[]).find(f=>f.endsWith('/p'+String(p.no).padStart(2,'0')+'.js'))||`units/${U.id}.js`}`);
     L.push(`상태: 채점 ${s.d?MK[s.d]:'전'} · 힌트 ${s.lv}/${s.n}${REC.hint[p.id]&&REC.hint[p.id].sol?' · 풀이 봄':''}${s.sv?' · 해결':''}${s.tw?` · 확인 ${s.tw.id} ${s.twinDone?(s.twinOk?'⭕':'❌'):s.twinPending?'푸는 중':'전'}`:''}${s.tw2&&(s.tr2.open||s.t2Done)?` · 재확인 ${s.tw2.id}`:''}`);
     if(s.lv) L.push(`지금 힌트: hints[${s.lv-1}] "${String(p.hints[s.lv-1]).replace(/<[^>]+>/g,'').slice(0,80)}"`);
     if(s.twinPending){ const t=s.t2Pending?s.tw2:s.tw; L.push(`푸는 문제: ${t.id} "${String(t.text).replace(/<[^>]+>/g,'').slice(0,80)}"`); }
