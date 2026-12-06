@@ -109,6 +109,8 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 #big .brow .bar>div{font-size:19px}
 #big .close{position:fixed;right:20px;top:16px}
 @media (max-width:1000px){ .cols{grid-template-columns:1fr} }
+
+.rv{display:inline-block;font-size:13px;font-weight:900;color:#a85b00;background:#fff1dc;border:1px solid #e08a1e;border-radius:999px;padding:1px 8px}
 </style>
 </head>
 <body>
@@ -180,7 +182,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VER=20261206.1;            // index.html 과 같은 값이어야 함
+const APP_VER=20261206.2;            // index.html 과 같은 값이어야 함
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 새로고침해 보고, 그래도 안 되면 저장소의 units 폴더(단원 파일, _lib.js, list.js)를 확인하세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, G=U.groups, BT=U.basicTypes;
 const PBY=Object.fromEntries(P.map(p=>[p.id,p])), TBY=Object.fromEntries(TW.concat(TW2).map(t=>[t.id,t])), T2OF=Object.fromEntries(TW2.map(t=>[t.of,t])), TOF=Object.fromEntries(TW.map(t=>[t.of,t])), BBY=Object.fromEntries(BT.map(b=>[b.k,b]));
@@ -389,8 +391,12 @@ function removeName(n){ if(!confirm(`'${n}' 학생의 기록을 지울까요?`))
 /* 힌트 질문에 답했지만 아직 못 맞힌 것: [{i, n, v}] */
 function hintMiss(r,p){ const ha=((r.hint[p.id]||{}).ha)||{}, out=[]; for(const q in ha){ const a=ha[q]; if(!a.ok&&(a.n||a.gave)) out.push({i:+q.slice(1),n:a.n||0,v:a.v||[],gave:!!a.gave}); } return out.sort((a,b)=>a.i-b.i); }
 function hintAnsTxt(r,p){ const ha=((r.hint[p.id]||{}).ha)||{}; return Object.keys(ha).sort().map(q=>`H${q.slice(1)}${ha[q].ok?'⭕':ha[q].gave?'🏳포기':'❌'}${ha[q].n}회(${(ha[q].v||[]).join('/')})`).join(' '); }
+const REPK={text:'문제 글·그림',ans:'정답',hint:'힌트·풀이',etc:'그 밖'};
 function flagsOf(n){
   const r=R(n), f=[];
+  /* 🙋 모르겠어요 (학생이 '이제 알겠어요'를 누르면 사라짐) · ⚑ 이 문제 이상해요 */
+  for(const pid in (r.ask||{})){ const a=r.ask[pid]; if(a&&!a.ok&&PBY[pid]) f.push({c:'r', k:'ask-'+pid+'-'+a.t, t:`🙋 ${PBY[pid].no} 모르겠어요${a.loc?' · '+esc(a.loc):''}`, w:3}); }
+  for(const k in (r.rep||{})){ const x=r.rep[k]; if(x&&PBY[x.pid]) f.push({c:'y', k:'rep-'+k+'-'+x.t, t:`⚑ ${PBY[x.pid].no} 이상해요: ${REPK[x.k]||x.k}`, w:1}); }
   for(const p of P){ const d=r.diag[p.id], h=r.hint[p.id]||{}, sv=r.solved[p.id];
     if((d==='t'||d==='x') && !sv && (h.lv||0)>=p.hints.length) f.push({c:'r', k:p.id+(h.sol?'s':''), t:`${p.no} 힌트 다 보고도 못 품${h.sol?' (풀이 봄)':''}`, w:3}); }
   for(const p of P){ if(r.solved[p.id]) continue; for(const m of hintMiss(r,p)) if(m.gave) f.push({c:'y', k:p.id+'h'+m.i+'-g', t:`${p.no} 힌트${m.i} 질문 포기${m.n?` (${m.n}번 시도: ${esc(m.v.join(', '))})`:''}`, w:2}); else if(m.n>=(((p.checks||[])[m.i-1]||[]).every(c=>c.ch)?1:2)) f.push({c:'y', k:p.id+'h'+m.i+'-'+m.n, t:`${p.no} 힌트${m.i} 질문 ${m.n}번 틀려 정답을 봄 (적은 답: ${esc(m.v.join(', '))})`, w:2}); }
@@ -455,7 +461,7 @@ function panelHelp(){
   const names=roster(), on=onlineNames();
   const rows=names.map(n=>({n,f:flagsOf(n)})).filter(x=>x.f.length).sort((a,b)=>b.f.reduce((s,x)=>s+x.w,0)-a.f.reduce((s,x)=>s+x.w,0));
   let h=togetherHTML(names);
-  h+=`<div class="tool"><span class="muted">힌트를 다 보고도 못 푼 학생, 확인 문제를 틀린 학생, 기초 연습에서 연속으로 틀리는 학생, ${STALL_MIN}분 넘게 진행이 없는 학생이 모여요. 학생이 해결하면 자동으로 사라지고, 직접 도와준 뒤에는 [✓ 도왔어요]로 정리할 수 있어요.</span></div>`;
+  h+=`<div class="tool"><span class="muted">🙋 모르겠어요를 누른 학생, ⚑ 문제가 이상하다고 알린 것, 힌트를 다 보고도 못 푼 학생, 확인 문제를 틀린 학생, 기초 연습에서 연속으로 틀리는 학생, ${STALL_MIN}분 넘게 진행이 없는 학생이 모여요. 학생이 해결하면 자동으로 사라지고, 직접 도와준 뒤에는 [✓ 도왔어요]로 정리할 수 있어요.</span></div>`;
   h+= rows.length? `<div class="help">${rows.map(({n,f})=>`<div class="hc ${f.some(x=>x.w>=3)?'hot':''}"><div class="nm">${esc(n)} ${on.has(n)?'':'<span class="muted" style="font-size:13px">(끊김)</span>'}</div>
       <div class="loc">지금: ${esc(R(n).loc||'-')} · ${summaryOf(n)}</div>${f.map(x=>`<span class="chip ${x.c}">${x.t}</span>`).join('')}
       <div style="margin-top:8px"><button class="ghost sm" onclick="ackHelp('${esc(n).replace(/'/g,"\\'")}')">✓ 도왔어요</button></div></div>`).join('')}</div>`
@@ -482,6 +488,7 @@ function panelProb(){
       <div class="stat" style="cursor:pointer" onclick="toggleNames('${k}')">처음에 막힘(△×) <b>${stuck.length}</b> → 다시 풀어 해결 <b>${solved.length}</b>${solved.length?` <span class="m">(힌트로 ${byHint} · 풀이 보고 ${bySol})</span>`:''} · 아직 <b style="color:var(--x)">${notYet.length}</b>
         ${t.none?'':`&nbsp;|&nbsp; 확인 문제 <b>${right}</b>/${ts.sub} 정답${ts.open-ts.sub>0?` <span class="m">(푸는 중 ${ts.open-ts.sub})</span>`:''}`}${T2OF[p.id]?(()=>{ const t2=T2OF[p.id], s2=twinStats(t2,names); return s2.open?` · 재확인 <b>${s2.by[t2.ok].length}</b>/${s2.sub} 회복${s2.open-s2.sub>0?` <span class="m">(푸는 중 ${s2.open-s2.sub})</span>`:''}`:''; })():''}
         ${Object.keys(causes).length?` &nbsp;|&nbsp; 막힌 이유: ${Object.entries(causes).map(([cc,v])=>`${CN[cc]} <b>${v}</b>`).join(' · ')}`:''} <span class="m">▾</span></div>
+      ${helpLevel(p,names)}
       ${OPEN[k]?`<div class="names"><b>아직 못 푼 학생:</b> ${tags(notYet.map(x=>{const hh=R(x).hint[p.id]; const ms=hintMiss(R(x),p).filter(m=>m.i===(hh&&hh.lv)); const ek=(R(x).err||{})[p.id]; return x+(hh&&hh.lv?` (힌트${hh.lv}${ms.length?(ms[0].gave?' 🏳포기':` 답 ❌${ms[0].n}`):''})`:'')+(ek?` 🔎${CN[ek]||''}`:'');}))}<br><b>확인 문제 틀림:</b> ${tags(names.filter(x=>{const y=R(x).twin[t.id]; return y&&y.a!=null&&y.a!==t.ok;}).map(x=>x+t2Tag(R(x),p.id)))}</div>`:''}</div>`; });
   h+=`<div class="grp" style="margin-top:20px"><b>학생별 현황</b> · 기호=채점, H=연 힌트 수, ✔=다시 풀어 해결, ⭕❌=확인 문제</div>`;
   h+=`<table class="mx"><tr><th>학생</th>${P.map(p=>`<th>${p.no}</th>`).join('')}<th>기초 ⭐</th></tr>`+names.map(n=>{ const r=R(n);
@@ -490,6 +497,12 @@ function panelProb(){
       <td>${BT.filter(b=>r.bas[b.k]&&r.bas[b.k].star).map(b=>b.k).join(' ')}</td></tr>`; }).join('')+`</table>`;
   return h;
 }
+/* 도움 받은 정도 (노하우 6-3: 한 번에 / 힌트 몇 칸 뒤 / 풀이 봄 / 아직 / 안 풂) — 반에 어려운 문제를 한눈에 */
+function helpLevel(p,names){ const c={o:0,h1:0,h2:0,h3:0,sol:0,stuck:0,none:0};
+  for(const x of names){ const r=R(x), d=r.diag[p.id], sv=r.solved[p.id];
+    if(!d) c.none++; else if(d==='o') c.o++; else if(sv){ if(sv.sol) c.sol++; else c['h'+Math.max(1,Math.min(3,sv.lv||1))]++; } else c.stuck++; }
+  const it=[['o','한 번에','var(--o)'],['h1','힌트 1칸 뒤','var(--acc)'],['h2','힌트 2칸 뒤','var(--acc)'],['h3','힌트 3칸 뒤','var(--acc)'],['sol','풀이 보고','#a85b00'],['stuck','아직 못 풂','var(--x)'],['none','안 풂','var(--muted)']];
+  return `<div class="stat">도움 받은 정도: ${it.filter(([k])=>c[k]).map(([k,l,col])=>`<span style="color:${col}">${l} <b>${c[k]}</b></span>`).join(' · ')||'<span class="m">아직 없음</span>'}</div>`; }
 /* 재확인 문제 결과 표시: 확인 문제를 틀린 학생만 풂 */
 function tw2Mark(r,pid){ const t2=T2OF[pid], y=t2&&r.twin[t2.id]; if(!y) return ''; return y.a!=null?(y.a===t2.ok?'→⭕':'→❌'):(y.open?'→…':''); }
 function t2Tag(r,pid){ const t2=T2OF[pid], y=t2&&r.twin[t2.id]; if(!y) return ' (재확인 전)'; return y.a!=null?(y.a===t2.ok?' → 재확인 ⭕ 회복':' → 재확인 ❌'):' (재확인 푸는 중)'; }
@@ -601,7 +614,7 @@ function panelBas(){
 }
 function panelPreview(){
   let h=`<div class="tool"><span class="muted">학생에게 보이는 힌트·풀이·확인 문제예요. 문구는 <b>units/${U.id}.js</b>에서 고칠 수 있어요.</span><button class="ghost sm" onclick="$('panel').dataset.pv='';render()">기초 연습 예시 새로 만들기</button></div>`;
-  for(const p of P) h+=`<div class="pv"><div class="q"><div><b style="font-size:20px">${p.no}</b> <span class="muted">${G[p.group].name} · 막히면 권할 기초: ${((U.basicFor||{})[p.id]||[]).map(k=>BBY[k].name).join(', ')}</span><div class="ptext" style="margin-top:4px">${p.text}</div>
+  for(const p of P) h+=`<div class="pv"><div class="q"><div><b style="font-size:20px">${p.no}</b>${p.lv?` <span style="color:var(--ask)">${'●'.repeat(p.lv)}${'○'.repeat(3-p.lv)}</span>`:''}${p.review===false?' <span class="rv">선생님 검토 전</span>':''} <span class="muted">${G[p.group].name} · 막히면 권할 기초: ${((U.basicFor||{})[p.id]||[]).map(k=>BBY[k].name).join(', ')}</span><div class="ptext" style="margin-top:4px">${p.text}</div>
       <div style="margin-top:6px;color:var(--acc);font-weight:700">정답: ${p.ans}</div><ol>${p.hints.map(x=>`<li>${x}</li>`).join('')}</ol>
       <div style="margin-top:8px;background:var(--o-soft);border-radius:10px;padding:10px"><b>풀이</b><br>${p.sol}<div style="margin-top:6px;font-weight:900">💡 ${p.rule}</div></div></div><div>${p.fig?p.fig():''}</div></div></div>`;
   h+=`<div class="grp"><b>확인 문제</b></div>`;
