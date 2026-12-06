@@ -20,7 +20,7 @@ UB.add({
 problem:
  { id:'p4', no:'4', lv:2, group:'count', title:'징검다리 건너기', val:5, review:false,
    text:`다음 그림과 같이 시내에 3개의 돌로 된 징검다리가 있다. 한 걸음에 한 칸 또는 두 칸씩 뛸 때, 시내를 건널 수 있는 모든 경우의 수를 구하시오. (단, 뒤돌아갈 수 있는 경우는 제외한다.)`,
-   fig:()=>FIG.stones(3),
+   fig:()=>`<img class="fig" src="units/probability-review/img/p04.png" width="299" height="167" alt="시내에 놓인 돌 3개로 된 징검다리를 건너는 아이. 왼쪽 끝은 출발, 오른쪽 끝은 도착" style="max-width:300px;margin:0 auto">`,
    ans:`5`, inp:[{l:'경우의 수',u:'가지'}],
    wrong:[{v:['3'],why:'1칸·2칸 뛰기의 개수만 셌어요. 1 + 1 + 2와 2 + 1 + 1은 뛰는 순서가 달라 다른 방법이에요'},{v:['4'],why:'한 가지를 빠뜨렸어요. 두 칸 뛰기 횟수(0번, 1번, 2번)로 나눠 다시 세어 봐요'},{v:['8'],why:'돌이 4개일 때의 답이에요. 출발에서 도착까지 4칸이에요'}],
    hints:[
