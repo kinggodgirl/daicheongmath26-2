@@ -10,8 +10,14 @@ const FIG = {
     const c=[130,128], R=88; let s='', pts=[];
     for(let i=0;i<n;i++) pts.push(pol(c,R,90+i*360/n));
     s+=`<path d="M ${pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ')} Z" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>`;
-    pts.forEach((p,i)=>{ const q=pol(c,R+22,90+i*360/n); s+=dot(p)+tx(q[0],q[1],labels[i],22); });
-    const pa=pol(c,R+18,90+16); s+=tx(pa[0]-6,pa[1]-4,'P',20);
+    pts.forEach((p,i)=>{ const q=pol(c,R+22,90+i*360/n); s+=tx(q[0],q[1],labels[i],22); });
+    /* 점 P: 변 AB 위 A 가까이, 바깥쪽에 B를 가리키는 빨간 화살표 (교과서 그림처럼) */
+    const [A0,B0]=pts, d=[B0[0]-A0[0],B0[1]-A0[1]], m=[(A0[0]+B0[0])/2-c[0],(A0[1]+B0[1])/2-c[1]], ml=Math.hypot(...m), nv=[m[0]/ml,m[1]/ml];
+    const at=(t,o)=>[A0[0]+d[0]*t+nv[0]*o, A0[1]+d[1]*t+nv[1]*o];
+    const P=at(0.16,0), q1=at(0.2,16), q2=at(0.55,16), L=Math.hypot(d[0],d[1]), u=[d[0]/L,d[1]/L], w=[-u[1],u[0]];
+    const hd=(x,y)=>`${(q2[0]-u[0]*11+w[0]*x).toFixed(1)},${(q2[1]-u[1]*11+w[1]*y).toFixed(1)}`;
+    s+=dot(P)+`<line x1="${q1[0].toFixed(1)}" y1="${q1[1].toFixed(1)}" x2="${q2[0].toFixed(1)}" y2="${q2[1].toFixed(1)}" stroke="#d9342b" stroke-width="2.4"/><path d="M ${q2[0].toFixed(1)} ${q2[1].toFixed(1)} L ${hd(5,5)} L ${hd(-5,-5)} Z" fill="#d9342b"/>`;
+    const pl=at(0.1,24); s+=tx(pl[0],pl[1],'P',20);
     return svg(260,256,s);
   }
 };
