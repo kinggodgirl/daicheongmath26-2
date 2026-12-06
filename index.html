@@ -331,7 +331,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.6;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.7;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -351,7 +351,7 @@ if(!BT.length) $('navBas').classList.add('hide');   // 기초 연습이 없는 �
 $('hTitle').textContent=U.title; $('hSub').textContent=U.sub; $('mTitle').textContent=U.title; document.title=U.title;
 
 /* ---------- 상태 ---------- */
-let CFG={wait:30, mode:{}, lesson:'review', mix:0, game:0, bb:0, bbMax:10};
+let CFG={wait:30, mode:{}, lesson:'first', mix:0, game:0, bb:0, bbMax:10};
 if(DEMO) CFG.wait=5;
 function emptyRec(){ return {diag:{}, seen:{}, hint:{}, solved:{}, twin:{}, bas:{}, err:{}, rule:{}, game:{used:0,st:{},rolls:[],hit:{}}}; }
 let REC=emptyRec();
@@ -452,9 +452,9 @@ function nextProb(skip){
 }
 function viewList(){
   const done=P.filter(isDone).length, nx=nextProb(), pct=Math.round(done/P.length*100);
-  let h=`<div class="phase-h">문제 목록</div><div class="phase-d">풀고 싶은 문제를 골라요. 문제마다 <b>${CFG.lesson==='first'?'① 도전':'① 채점'} → ② 다시 풀기${TW.length?' → ③ 확인 문제':''}</b> 순서로 진행해요.</div>`;
+  let h=`<div class="phase-h">문제 목록</div><div class="phase-d">풀고 싶은 문제를 골라요. 문제마다 <b>① 도전 → ② 다시 풀기${TW.length?' → ③ 확인 문제':''}</b> 순서로 진행해요.</div>`;
   if(CFG.mix && !(REC.mix&&REC.mix.at===CFG.mix&&REC.mix.done)) h+=`<div class="cheer" style="background:#efe7fb;border-color:#b89ad8">🔀 <b>섞어 풀기</b>가 열렸어요! 오늘 배운 생각을 섞어서 4문제 풀어요. <button class="acc" style="margin-left:8px" onclick="go('mix')">${REC.mix&&REC.mix.at===CFG.mix?'이어서 풀기':'시작하기'}</button></div>`;
-  if(CFG.lesson==='first') h+=`<div class="cheer" style="background:#eef5ff;border-color:#9cc0ef">🆕 <b>처음 배우는 문제들이에요.</b> 문제마다 종이에 <b>🎯 구할 것 · 📌 아는 것</b>부터 적고 풀어 보세요. 개념이 낯설면 ${BT.length?'<b>🧱 기초 연습</b>으로 먼저 몸풀기를 해도 좋아요.':'선생님께 물어보세요.'}</div>`;
+  h+=`<div class="cheer" style="background:#eef5ff;border-color:#9cc0ef">🆕 <b>처음 배우는 문제들이에요.</b> 문제마다 종이에 <b>🎯 구할 것 · 📌 아는 것</b>부터 적고 풀어 보세요. 개념이 낯설면 ${BT.length?'<b>🧱 기초 연습</b>으로 먼저 몸풀기를 해도 좋아요.':'선생님께 물어보세요.'}</div>`;
   h+=`<div class="prog"><div class="pl"><b>완성 ${done} / ${P.length}</b><span class="muted">${TW.length?'확인 문제까지 맞히면 완성이에요':'해결하면 완성이에요'}</span></div><div class="pb"><div style="width:${pct}%"></div></div></div>`;
   if(done===P.length) h+=`<div class="cheer">🎉 모든 문제를 완성했어요! 아래 <b>나의 돌아보기</b>를 읽고, 시간이 남으면 ${BT.length?'기초 연습에서 ⭐를 모아 보거나 ':''}친구를 도와주세요.</div>`;
   h+=`<div class="plist">`;
@@ -497,7 +497,7 @@ function sayEl(b){ const box=b.closest('.hcard')?.querySelector('.htx')||b.close
 function probBox(p){ const f=p.fig?p.fig():''; return `<div class="pbox ${f?'':'nofig'}"><div class="ptext">${SAYBTN}${p.text}</div>${f?`<div class="figw">${f}</div>`:''}</div>`; }
 /* 집중 화면 머리줄 한 줄(‹ · 번호 제목 · ⭐) + 토막 진행 막대(지금 칸만 이름) */
 function focusHead(p,s,step){
-  const segs=[CFG.lesson==='first'?'도전':'채점','다시 풀기'].concat(s.tw?['확인 문제']:[]).concat(s.can2||s.t2Done||s.t2Pending?['재확인']:[]);
+  const segs=['도전','다시 풀기'].concat(s.tw?['확인 문제']:[]).concat(s.can2||s.t2Done||s.t2Pending?['재확인']:[]);
   const done=isDone(p), cur=done?segs.length:(s.t2Pending||s.can2?segs.length-1:step-1);
   return `<div class="fhead"><button class="back" onclick="go('list')" aria-label="문제 목록으로">‹</button><div class="ft"><span class="no">${p.no}</span>${p.title}${lvDots(p)}</div><span class="fp">⭐ ${myBal()}</span></div>
     <div class="fbar">${segs.map((x,i)=>`<i class="${i<cur?'ok':i===cur?'cur':''}"></i>`).join('')}</div>
@@ -564,12 +564,11 @@ function viewProb(p){
   }
   h=helpBar(p)+h+`<div class="card">${probBox(p)}`;
   /* ① 채점 */
-  const first=CFG.lesson==='first';
-  h+=`<div class="sec"><div class="sec-h">${first?'① 도전':'① 채점'}</div>`;
+  /* 수업은 한 가지(첫 차시): 먼저 도전 → 정답 확인·채점 또는 막히면 힌트로. 복습도 이 흐름에 들어 있어요 */
+  h+=`<div class="sec"><div class="sec-h">① 도전</div>`;
   if(!s.d){
-    if(!REC.seen[p.id]) h+= first? `<div class="muted" style="margin-bottom:8px">처음 풀어 보는 문제예요. 종이에 <b>🎯 구할 것 · 📌 아는 것</b>부터 적고 끝까지 풀어 보세요.</div>
-        <div class="btns"><button class="acc" onclick="seeAns('${p.id}')">다 풀었어요 → 정답 확인</button> <button class="ghost" onclick="stuckFirst('${p.id}')">막혔어요 → 힌트로</button></div>`
-      : `<div class="muted" style="margin-bottom:8px">지난 시간에 푼 답을 떠올리고 정답을 확인해요.</div><button class="acc" onclick="seeAns('${p.id}')">정답 확인</button>`;
+    if(!REC.seen[p.id]) h+= `<div class="muted" style="margin-bottom:8px">처음 풀어 보는 문제예요. 종이에 <b>🎯 구할 것 · 📌 아는 것</b>부터 적고 끝까지 풀어 보세요.</div>
+        <div class="btns"><button class="acc" onclick="seeAns('${p.id}')">다 풀었어요 → 정답 확인</button> <button class="ghost" onclick="stuckFirst('${p.id}')">막혔어요 → 힌트로</button></div>`;
     else h+=`<div class="ansline">정답: ${p.ans}</div><div class="muted" style="margin-bottom:8px">내 답과 비교해서 하나를 골라요. 솔직하게!</div>
       <div class="marks">${['o','t','x'].map(k=>`<button class="${k}" onclick="setDiag('${p.id}','${k}')"><b>${MK[k]}</b><span>${MKW[k]}</span></button>`).join('')}</div>`;
   } else {
@@ -700,7 +699,7 @@ function hintCheckHTML(p,i,active){
   if(!active) return '';
   const last=a&&Array.isArray(a.v)?a.v:[];
   return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<label class="chl">${c.l} <select class="hin"><option value="">고르기</option>${c.ch.map((o,k)=>`<option value="${k}">${o}</option>`).join('')}</select></label>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
-    <button class="acc" onclick="checkHint('${p.id}',${i})">답 확인</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpHint('${p.id}',${i})">🏳 포기</button>`:''}
+    <button class="acc" onclick="checkHint('${p.id}',${i})">답 확인</button><button class="ghost" onclick="giveUpHint('${p.id}',${i})">🏳 포기</button>
     <div class="hm" id="hm">${a&&a.n?`아직 아니에요 (${a.n}번 시도). 힌트를 다시 읽고 종이에 써 보세요.`:(tryLim(ck)>1?'답을 적고 확인을 누르세요. 맞히면 다음 힌트를 바로 볼 수 있어요.':'잘 생각해서 하나만 골라요. 기회는 한 번이에요.')}</div></div>`;
 }
 function esc(v){ return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -768,7 +767,7 @@ function twinBlock(p,s,w){
   else h+=`<div class="chs">${t.ch.map((c,i)=>{ let cls=''; if(done){ if(i===t.ok) cls='right'; else if(i===tr.a) cls='wrong'; } else if(i===pick) cls='sel';
       return `<button class="${cls}" ${done?'disabled style="opacity:1"':''} onclick="UI.twinPick['${t.id}']=${i};render()"><span class="n">${NUM[i]}</span>${c}</button>`; }).join('')}</div>`;
   if(!done) h+=finalCheckHTML(t);
-  if(!done) h+= t.inp? `<div class="next"><button class="acc" onclick="submitTwinNum('${t.id}')">제출 (한 번만)</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpTwin('${t.id}')">🏳 포기</button>`:''}<span class="cd">종이에 풀고 답을 적어요 · 칸을 누르면 나오는 키보드의 ${HASPI?'<b>π</b>, ':''}<b>분수</b> 버튼을 써요</span></div>`
+  if(!done) h+= t.inp? `<div class="next"><button class="acc" onclick="submitTwinNum('${t.id}')">제출 (한 번만)</button><button class="ghost" onclick="giveUpTwin('${t.id}')">🏳 포기</button><span class="cd">종이에 풀고 답을 적어요 · 칸을 누르면 나오는 키보드의 ${HASPI?'<b>π</b>, ':''}<b>분수</b> 버튼을 써요</span></div>`
     : `<div class="next"><button class="acc" ${pick==null?'disabled':''} onclick="submitTwin('${t.id}')">제출 (한 번만)</button><span class="cd">종이에 풀고 답을 골라요</span></div>`;
   else {
     h+= tr.a===t.ok? `<div class="verdict r">⭕ ${two?'이번엔 맞혔어요! 놓친 것을 고쳤어요. 이 문제도 완성!':'정답이에요! 이 문제는 완성!'}</div>` : `<div class="verdict w">❌ ${two?'이번에도 아쉬워요':'아쉬워요'}</div>`;
@@ -1180,7 +1179,7 @@ function applyCfg(c){
   if(c.resetAt && c.resetAt>(REC.resetSeen||0)){   // 선생님이 기록을 초기화함
     REC=emptyRec(); REC.resetSeen=c.resetAt; saveRec(); upload(); toast('선생님이 기록을 새로 시작했어요');
   }
-  CFG={wait:Math.max(0,+c.wait||0), mode:c.mode||{}, lesson:c.lesson==='first'?'first':'review', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:(c.bbS&&typeof c.bbS==='object')?c.bbS:{}, bbMax:Math.max(0,Math.min(100,+c.bbMax||0))};
+  CFG={wait:Math.max(0,+c.wait||0), mode:c.mode||{}, lesson:'first', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:(c.bbS&&typeof c.bbS==='object')?c.bbS:{}, bbMax:Math.max(0,Math.min(100,+c.bbMax||0))};
   document.body.classList.toggle('fig-bold',c.fig==='bold');
   $('pauseOv').classList.toggle('on',!!c.paused); if(c.pauseMsg) $('pauseMsg').textContent=c.pauseMsg;
   const v=+c.ver||0; if(v&&v!==APP_VER&&CL.verWarn!==v){ CL.verWarn=v; const m=v>APP_VER?'⚠ 새 버전이 있어요. 이 화면을 새로고침해 주세요.':'⚠ 선생님 화면이 옛 버전이에요. 선생님께 새로고침을 부탁하세요.'; toast(m,6000); }
@@ -1269,7 +1268,7 @@ function authMsg(e){
 function startMirror(){
   addEventListener('message',e=>{
     if(e.origin!==location.origin||!e.data||e.data.type!=='mirror') return;
-    const d=e.data; REC=Object.assign(emptyRec(), d.rec||{}); CFG={wait:Math.max(0,+(d.cfg&&d.cfg.wait)||0), mode:(d.cfg&&d.cfg.mode)||{}, lesson:d.cfg&&d.cfg.lesson==='first'?'first':'review', mix:+(d.cfg&&d.cfg.mix)||0, game:d.cfg&&d.cfg.game===1?1:0, bb:0, bbMax:10}; document.body.classList.toggle('fig-bold',!!(d.cfg&&d.cfg.fig==='bold'));
+    const d=e.data; REC=Object.assign(emptyRec(), d.rec||{}); CFG={wait:Math.max(0,+(d.cfg&&d.cfg.wait)||0), mode:(d.cfg&&d.cfg.mode)||{}, lesson:'first', mix:+(d.cfg&&d.cfg.mix)||0, game:d.cfg&&d.cfg.game===1?1:0, bb:0, bbMax:10}; document.body.classList.toggle('fig-bold',!!(d.cfg&&d.cfg.fig==='bold'));
     $('who').textContent='👤 '+d.name;
     if(d.loc!=null){   // 학생이 지금 있는 곳으로
       const p=P.find(x=>d.loc.startsWith(x.no)), b=(d.loc.match(/^기초 (\S+)$/)||[])[1];

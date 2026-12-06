@@ -133,8 +133,8 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
       <div class="card"><h3>✋ 전체 멈춤 <span class="muted" style="font-weight:400">(함께 볼 때)</span></h3>
         <input id="pauseMsg" type="text" maxlength="40">
         <button id="pauseBtn" style="width:100%;margin-top:6px" onclick="togglePause()">멈추기</button></div>
-      <div class="card"><h3>📚 수업 종류</h3><div class="seg" id="lessonSeg" style="display:flex;gap:4px"><button data-l="review" onclick="setLesson('review')" style="flex:1">복습</button><button data-l="first" onclick="setLesson('first')" style="flex:1">첫 차시</button></div>
-        <div class="muted" style="font-size:13px;margin-top:4px">복습: 지난 시간에 혼자 푼 답으로 채점부터 · 첫 차시: 처음 도전하고, 막히면 힌트로</div>
+      <div class="card"><h3>📚 수업 도구</h3>
+        <div class="muted" style="font-size:13px">학생은 문제마다 먼저 도전하고(다 풀었으면 정답 확인·채점), 막히면 힌트로 가요.</div>
         <button class="ghost sm" id="mixBtn" style="width:100%;margin-top:8px" onclick="toggleMix()"></button>
         <button class="ghost sm" id="gameBtn" style="width:100%;margin-top:6px" onclick="toggleGame()"></button>
         <button class="ghost sm" id="bbBtn" style="width:100%;margin-top:6px" onclick="toggleBB()"></button>
@@ -182,7 +182,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VER=20261206.6;            // index.html 과 같은 값이어야 함
+const APP_VER=20261206.7;            // index.html 과 같은 값이어야 함
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 새로고침해 보고, 그래도 안 되면 저장소의 units 폴더(단원 파일, _lib.js, list.js)를 확인하세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, G=U.groups, BT=U.basicTypes;
 const PBY=Object.fromEntries(P.map(p=>[p.id,p])), TBY=Object.fromEntries(TW.concat(TW2).map(t=>[t.id,t])), T2OF=Object.fromEntries(TW2.map(t=>[t.of,t])), TOF=Object.fromEntries(TW.map(t=>[t.of,t])), BBY=Object.fromEntries(BT.map(b=>[b.k,b]));
@@ -196,7 +196,7 @@ function toast(m,ms=2400){const t=$('toast');t.textContent=m;t.classList.add('on
 const MK={o:'○',t:'△',x:'×'}, CN=Object.fromEntries(CAUSE.concat(...P.map(p=>p.causes||[])).map(c=>[c.k,c.short])), NUM='①②③④';
 const STALL_MIN=5;   // 이 시간(분) 동안 진행이 없으면 '도울 학생'에 표시
 const SKEY='ur-t2-'+U.id;
-const DEF={code:null, fig:'csat', lesson:'review', mix:0, game:0, bb:0, bbS:{}, bbMax:10, bbLog:[], wait:30, mode:{}, paused:false, pauseMsg:'선생님을 봐 주세요', recs:{}, view:'help', resetAt:0, ack:{}};
+const DEF={code:null, fig:'csat', lesson:'first', mix:0, game:0, bb:0, bbS:{}, bbMax:10, bbLog:[], wait:30, mode:{}, paused:false, pauseMsg:'선생님을 봐 주세요', recs:{}, view:'help', resetAt:0, ack:{}};
 let S=Object.assign({},DEF,LS.get(SKEY,{}));
 function save(){ LS.set(SKEY,S); }
 function newCode(){ return String(Math.floor(1000+Math.random()*9000)); }
@@ -220,7 +220,7 @@ const FB_OK=!!(window.firebase && window.FB_CONFIG && FB_CONFIG.apiKey && FB_CON
 let db=null, base=null; if(FB_OK){ try{ firebase.initializeApp(FB_CONFIG); db=firebase.database(); }catch(e){ console.error(e); } }
 const fbKey=n=>encodeURIComponent(n).replace(/\./g,'%2E');
 const fbName=k=>{ try{ return decodeURIComponent(k); }catch(e){ return k; } };
-function writeCfg(){ if(!base) return Promise.resolve(); return base.child('cfg').set({lesson:S.lesson==='first'?'first':'review', mix:+S.mix||0, game:S.game===1?1:0, bb:S.bb===1?1:0, bbS:S.bbS||{}, bbMax:+S.bbMax||0, fig:S.fig==='bold'?'bold':'csat', wait:S.wait, mode:S.mode, paused:S.paused, pauseMsg:S.pauseMsg, resetAt:S.resetAt||0, unit:U.id, ver:APP_VER, t:firebase.database.ServerValue.TIMESTAMP}).catch(e=>{ $('peerErr').textContent='설정 저장 실패: '+e.message; }); }
+function writeCfg(){ if(!base) return Promise.resolve(); return base.child('cfg').set({lesson:'first', mix:+S.mix||0, game:S.game===1?1:0, bb:S.bb===1?1:0, bbS:S.bbS||{}, bbMax:+S.bbMax||0, fig:S.fig==='bold'?'bold':'csat', wait:S.wait, mode:S.mode, paused:S.paused, pauseMsg:S.pauseMsg, resetAt:S.resetAt||0, unit:U.id, ver:APP_VER, t:firebase.database.ServerValue.TIMESTAMP}).catch(e=>{ $('peerErr').textContent='설정 저장 실패: '+e.message; }); }
 function pushCfg(){ save(); writeCfg(); render(); }
 
 /* ---------- 연결 ---------- */
@@ -256,8 +256,8 @@ function openClass(tries=0){
 /* 서버 설정을 이 화면에 반영. 바뀐 게 있으면 true */
 function adoptCfg(c){
   if(!c) return false;
-  const n={lesson:c.lesson==='first'?'first':'review', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:c.bbS||{}, bbMax:c.bbMax!=null?+c.bbMax||0:S.bbMax, fig:c.fig==='bold'?'bold':'csat', wait:c.wait!=null?Math.max(0,+c.wait||0):S.wait, mode:c.mode||{}, paused:!!c.paused, pauseMsg:c.pauseMsg||S.pauseMsg, resetAt:Math.max(+c.resetAt||0,S.resetAt||0)};
-  const cur={lesson:S.lesson||'review', mix:+S.mix||0, game:S.game===1?1:0, bb:S.bb===1?1:0, bbS:S.bbS||{}, bbMax:+S.bbMax||0, fig:S.fig||'csat', wait:S.wait,mode:S.mode,paused:S.paused,pauseMsg:S.pauseMsg,resetAt:S.resetAt||0};
+  const n={lesson:'first', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:c.bbS||{}, bbMax:c.bbMax!=null?+c.bbMax||0:S.bbMax, fig:c.fig==='bold'?'bold':'csat', wait:c.wait!=null?Math.max(0,+c.wait||0):S.wait, mode:c.mode||{}, paused:!!c.paused, pauseMsg:c.pauseMsg||S.pauseMsg, resetAt:Math.max(+c.resetAt||0,S.resetAt||0)};
+  const cur={lesson:'first', mix:+S.mix||0, game:S.game===1?1:0, bb:S.bb===1?1:0, bbS:S.bbS||{}, bbMax:+S.bbMax||0, fig:S.fig||'csat', wait:S.wait,mode:S.mode,paused:S.paused,pauseMsg:S.pauseMsg,resetAt:S.resetAt||0};
   if(JSON.stringify(n)===JSON.stringify(cur)) return false;
   if(n.resetAt>(S.resetAt||0)) S.recs={};   // 다른 화면에서 초기화함
   Object.assign(S,n); save(); $('pauseMsg').value=S.pauseMsg; figApply(); lessonApply(); return true;
@@ -283,7 +283,7 @@ function joinExisting(){
     const c=snap.val()||{};
     if(c.unit && c.unit!==U.id){ const u=UNITS.find(x=>x.id===c.unit); toast(`이 수업은 '${u?u.title:c.unit}' 단원이에요. 위에서 단원을 바꾼 뒤 다시 가져오세요.`,6000); return; }
     if(base){ try{ base.child('stu').off(); base.child('cfg').off(); base.child('games').off(); base.child('bank').off(); }catch(e){} }
-    S=Object.assign({},DEF,{code,key,view:S.view,recs:{}, lesson:c.lesson==='first'?'first':'review', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:c.bbS||{}, bbMax:c.bbMax!=null?+c.bbMax||0:DEF.bbMax, fig:c.fig==='bold'?'bold':'csat', wait:c.wait!=null?Math.max(0,+c.wait||0):DEF.wait, mode:c.mode||{}, paused:!!c.paused, pauseMsg:c.pauseMsg||DEF.pauseMsg, resetAt:+c.resetAt||0});
+    S=Object.assign({},DEF,{code,key,view:S.view,recs:{}, lesson:'first', mix:+c.mix||0, game:c.game===1?1:0, bb:c.bb===1?1:0, bbS:c.bbS||{}, bbMax:c.bbMax!=null?+c.bbMax||0:DEF.bbMax, fig:c.fig==='bold'?'bold':'csat', wait:c.wait!=null?Math.max(0,+c.wait||0):DEF.wait, mode:c.mode||{}, paused:!!c.paused, pauseMsg:c.pauseMsg||DEF.pauseMsg, resetAt:+c.resetAt||0});
     save(); figApply(); $('pauseMsg').value=S.pauseMsg; $('jCode').value=''; $('jKey').value=''; $('carryBox').classList.add('hide');
     showCode(); openClass(); render(); toast(`수업 ${code}을(를) 이어서 열었어요`,4000);
   }).catch(e=>{ toast(isDenied(e)?'코드나 열쇠가 맞지 않아요':authMsg(e),5000); });
@@ -353,8 +353,8 @@ function setAllMode(m){ for(const p of P) S.mode[p.id]=m; pushCfg(); }
 function setWait(v){ S.wait=+v; pushCfg(); }
 /* 그림 스타일: 수능(가는 선) ↔ 굵은 선(프로젝터용). 학생 화면도 함께 바뀜 */
 function figApply(){ document.body.classList.toggle('fig-bold',S.fig==='bold'); const b=$('figBtn'); if(b) b.textContent=S.fig==='bold'?'🖊 굵은 선 (프로젝터용) 사용 중 → 수능 스타일로':'✏️ 수능 스타일 사용 중 → 굵은 선(프로젝터용)으로'; }
-/* 수업 종류: 복습(지난 시간에 혼자 풀어 본 뒤) / 첫 차시(처음 풀어 봄: 도전 → 막히면 힌트) */
-function lessonApply(){ const l=S.lesson==='first'?'first':'review'; document.querySelectorAll('#lessonSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.l===l));
+/* 수업 도구 버튼 글자 (수업 종류는 첫 차시 하나로 통일 — 복습 모드 없앰) */
+function lessonApply(){
   const m=$('mixBtn'); if(m) m.textContent=S.mix?'🔀 섞어 풀기 닫기':'🔀 섞어 풀기 열기 (수업 끝 5분)';
   const bbn=Object.keys(S.bbS||{}).length, bb=$('bbBtn'); if(bb) bb.textContent=(S.bb===1?'⚾ 숫자야구 모두 닫기 (지금 열림)':'⚾ 숫자야구 모두 열기')+(bbn?` · 학생별 ${bbn}명 따로`:'');
   const bm=$('bbMax'); if(bm) bm.value=String(S.bbMax||10);
@@ -365,7 +365,6 @@ function bbOpenOf(n){ const o=(S.bbS||{})[fbKey(n)]; return o===1?true:o===0?fal
 function toggleBBFor(n){ const k=fbKey(n); S.bbS=Object.assign({},S.bbS); S.bbS[k]=bbOpenOf(n)?0:1; if(S.bbS[k]===(S.bb===1?1:0)) delete S.bbS[k]; save(); lessonApply(); pushCfg(); }
 function bbAllFor(v){ S.bbS={}; for(const n of roster()) if(v!==(S.bb===1)) S.bbS[fbKey(n)]=v?1:0; save(); lessonApply(); pushCfg(); }
 function toggleGame(){ S.game=S.game===1?0:1; save(); lessonApply(); pushCfg(); toast(S.game?'학생 화면에 🎲 주사위가 열렸어요':'주사위 게임을 닫았어요'); }
-function setLesson(l){ if(S.lesson===l) return; S.lesson=l; save(); lessonApply(); pushCfg(); updateMirror&&updateMirror(); toast(l==='first'?'첫 차시로 바꿨어요. 학생은 먼저 도전하고, 막히면 힌트로 가요':'복습으로 바꿨어요. 학생은 지난 시간 답으로 채점부터 해요'); }
 function toggleMix(){ S.mix=S.mix?0:now(); save(); lessonApply(); pushCfg(); toast(S.mix?'학생 화면에 섞어 풀기가 열렸어요':'섞어 풀기를 닫았어요'); }
 function toggleFig(){ S.fig=S.fig==='bold'?'csat':'bold'; save(); figApply(); pushCfg(); updateMirror&&updateMirror(); toast(S.fig==='bold'?'그림을 굵은 선으로 바꿨어요 (학생 화면도)':'그림을 수능 스타일로 바꿨어요 (학생 화면도)'); }
 function toggleNames(k){ OPEN[k]=!OPEN[k]; render(); }
