@@ -128,7 +128,8 @@ label.small{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
 .hcard.sol .hl{color:var(--o)}
 .hchk{margin-top:10px;padding-top:10px;border-top:1px dashed #c9b8e6;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .hchk label{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
-.hchk select{font-size:17px;padding:6px 8px;border:2px solid #c9b8e6;border-radius:10px;background:#fff}
+.hchk label.chl{display:flex;flex-direction:column;align-items:stretch;width:100%}
+.hchk select{max-width:100%;font-size:17px;padding:6px 8px;border:2px solid #c9b8e6;border-radius:10px;background:#fff}
 .hchk input{width:92px;font-size:18px;padding:6px 8px;border:2px solid #c9b8e6;border-radius:10px;text-align:center}
 .hchk input.bad{border-color:var(--x);background:var(--x-soft)}
 .hchk input.good{border-color:var(--o);background:var(--o-soft)}
@@ -254,6 +255,28 @@ math-field::part(virtual-keyboard-toggle){color:#7a4fb5}
 .memo .muted{font-size:14px}
 .msg{margin-top:8px;font-weight:700}
 .msg.w{color:var(--x)}.msg.r{color:var(--o)}
+/* ── 문제 집중 화면 (노하우: 머리줄 한 줄 · 토막 진행 막대 · 아래 고정 도움 줄) ── */
+body.focus .top, body.focus .nav{display:none}
+body.focus .wrap{padding-bottom:96px}
+body.focus .toast{bottom:84px}
+.fhead{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;background:var(--paper);padding:8px 0 6px;margin:-6px 0 2px}
+.fhead .back{flex:none;background:#fff;color:var(--ink);border:2px solid var(--line);padding:6px 12px;font-size:var(--fs-18);line-height:1}
+.fhead .ft{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900;font-size:var(--fs-18)}
+.fhead .ft .no{font-size:var(--fs-22);margin-right:6px}
+.fhead .fp{flex:none;font-weight:900;font-size:var(--fs-16);background:#fff;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 10px}
+.fbar{display:flex;gap:4px;margin:0 0 4px}
+.fbar i{flex:1;height:8px;border-radius:var(--r-pill);background:#e6e1d6}
+.fbar i.ok{background:var(--ok)} .fbar i.cur{background:var(--given)}
+.fbar-l{font-size:var(--fs-14);font-weight:700;color:var(--muted);margin-bottom:6px}
+.fbar-l b{color:var(--given)}
+.lvd{font-size:var(--fs-13);color:var(--ask);letter-spacing:1px;margin-left:4px;font-weight:400}
+.helpbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:8px;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(244,241,234,.96);border-top:1px solid var(--line)}
+.helpbar button{flex:1;max-width:260px;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:var(--fs-16);padding:10px 8px}
+.helpbar button.on{border-color:var(--ask);color:var(--ask-ink);background:var(--ask-soft)}
+.reppan{position:fixed;left:12px;right:12px;bottom:76px;z-index:31;max-width:520px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:var(--r-xl);padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.reppan .causes button{width:100%}
+.pbox .figw svg.fig{max-height:300px}
+@media (max-width:700px){ .pbox .figw{max-width:300px} .pbox .figw .ftab{font-size:var(--fs-14)} }
 </style>
 </head>
 <body>
@@ -297,7 +320,7 @@ math-field::part(virtual-keyboard-toggle){color:#7a4fb5}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.1;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.2;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -310,7 +333,8 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms);}
 const DEMO=(()=>{try{return new URLSearchParams(location.search).has('demo');}catch(e){return false;}})();
 const MIRROR=DEMO&&(()=>{try{return new URLSearchParams(location.search).has('mirror')&&window.parent!==window;}catch(e){return false;}})();   // 교사 화면 안의 '학생 화면'
-const INPM=U.inputMode||'decimal';   // 답 칸 키보드: 분수를 쓰는 단원은 'text'
+const INPM=U.inputMode||'decimal';
+const HASPI=TW.concat(TW2).some(t=>(t.vals||[]).some(v=>v.some(x=>/π/.test(x))));   // 답 칸 키보드: 분수를 쓰는 단원은 'text'
 const MK={o:'○',t:'△',x:'×'}, MKW={o:'맞았어요',t:'막혔어요',x:'틀렸어요'}, NUM='①②③④';
 if(!BT.length) $('navBas').classList.add('hide');   // 기초 연습이 없는 단원
 $('hTitle').textContent=U.title; $('hSub').textContent=U.sub; $('mTitle').textContent=U.title; document.title=U.title;
@@ -369,6 +393,7 @@ function render(){
   else if(UI.view==='pre') v.innerHTML=viewPre();
   else v.innerHTML=viewList();
   const inp=v.querySelector('input.ans'); if(inp){ inp.focus({preventScroll:true}); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') basSubmitNum(); }); }
+  document.body.classList.toggle('focus', UI.view==='prob');
   reportLoc(); tick();
 }
 function locText(){
@@ -405,6 +430,7 @@ function statusText(p){
   if(s.d==='o' || s.sv) return s.tw? [(s.sv?'✔ 해결':'○ 맞음')+' · 확인 문제 남음',''] : [(s.sv?'✔ 해결':'✔ 맞음'),'done'];
   return [`${MK[s.d]} · ${s.lv?`힌트 ${s.lv}/${s.n}`:'다시 풀기'}`,''];
 }
+function lvDots(p){ return p.lv?`<span class="lvd" title="난이도">${'●'.repeat(p.lv)}${'○'.repeat(3-p.lv)}</span>`:''; }
 /* 완성: 확인 문제를 맞힘 (확인 문제가 없으면 해결) */
 function isDone(p){ const s=stOf(p); return s.tw? (s.twinOk||s.t2Ok) : (s.d==='o'||!!s.sv); }
 /* 다음에 하면 좋을 문제: 푸는 중인 확인 문제 → 다시 풀던 문제 → 확인 문제만 남은 문제 → 아직 안 본 문제 */
@@ -422,7 +448,7 @@ function viewList(){
   if(done===P.length) h+=`<div class="cheer">🎉 모든 문제를 완성했어요! 아래 <b>나의 돌아보기</b>를 읽고, 시간이 남으면 ${BT.length?'기초 연습에서 ⭐를 모아 보거나 ':''}친구를 도와주세요.</div>`;
   h+=`<div class="plist">`;
   for(const p of P){ const [t,c]=statusText(p), isNx=nx&&nx.id===p.id;
-    h+=`<button class="pcard ${c} ${isNx?'nx':''}" onclick="go('prob','${p.id}')"><span class="no">${p.no}</span><span><div class="tt">${p.title}</div><div class="st">${t}</div>${isNx?'<div class="nxb">👉 다음에 해 볼 문제</div>':''}</span></button>`; }
+    h+=`<button class="pcard ${c} ${isNx?'nx':''}" onclick="go('prob','${p.id}')"><span class="no">${p.no}</span><span><div class="tt">${p.title}${lvDots(p)}</div><div class="st">${t}</div>${isNx?'<div class="nxb">👉 다음에 해 볼 문제</div>':''}</span></button>`; }
   h+=`</div>`;
   h+=reflectHTML();
   if(!BT.length) return h;
@@ -458,15 +484,33 @@ function sayText(t){ try{ t=sayFix(t);
     speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; u.rate=0.92; speechSynthesis.speak(u); }catch(e){ toast('이 기기에서는 읽어 주기를 쓸 수 없어요'); } }
 function sayEl(b){ const box=b.closest('.hcard')?.querySelector('.htx')||b.closest('.ptext'); if(!box) return; const c=box.cloneNode(true); c.querySelectorAll('button,.hchk,svg').forEach(x=>x.remove()); sayText(c.textContent); }
 function probBox(p){ const f=p.fig?p.fig():''; return `<div class="pbox ${f?'':'nofig'}"><div class="ptext">${SAYBTN}${p.text}</div>${f?`<div class="figw">${f}</div>`:''}</div>`; }
+/* 집중 화면 머리줄 한 줄(‹ · 번호 제목 · ⭐) + 토막 진행 막대(지금 칸만 이름) */
+function focusHead(p,s,step){
+  const segs=[CFG.lesson==='first'?'도전':'채점','다시 풀기'].concat(s.tw?['확인 문제']:[]).concat(s.can2||s.t2Done||s.t2Pending?['재확인']:[]);
+  const done=isDone(p), cur=done?segs.length:(s.t2Pending||s.can2?segs.length-1:step-1);
+  return `<div class="fhead"><button class="back" onclick="go('list')" aria-label="문제 목록으로">‹</button><div class="ft"><span class="no">${p.no}</span>${p.title}${lvDots(p)}</div><span class="fp">⭐ ${myBal()}</span></div>
+    <div class="fbar">${segs.map((x,i)=>`<i class="${i<cur?'ok':i===cur?'cur':''}"></i>`).join('')}</div>
+    <div class="fbar-l">${done?'✔ 완성했어요':`${cur+1} / ${segs.length} · <b>${segs[cur]}</b>`}</div>`;
+}
+/* 아래 고정 도움 줄: 🙋 모르겠어요(교사 화면에 뜸) · ⚑ 이 문제 이상해요(신고) */
+function helpBar(p){ if(MIRROR) return ''; const a=(REC.ask||{})[p.id], on=a&&!a.ok;
+  let h=`<div class="helpbar"><button class="${on?'on':''}" onclick="askHelp('${p.id}')">${on?'🙋 선생님께 알렸어요':'🙋 모르겠어요'}</button><button onclick="UI.repFor=UI.repFor==='${p.id}'?null:'${p.id}';render()">⚑ 이 문제 이상해요</button></div>`;
+  if(UI.repFor===p.id) h+=`<div class="reppan"><div style="font-weight:900;margin-bottom:8px">무엇이 이상한가요?</div><div class="causes">${REP_KINDS.map(([k,l])=>`<button onclick="repSend('${p.id}','${k}')">${l}</button>`).join('')}</div><div class="next"><button class="ghost mini" onclick="UI.repFor=null;render()">닫기</button></div></div>`;
+  return h; }
+const REP_KINDS=[['text','문제 글이나 그림이 이상해요'],['ans','정답이 이상해요'],['hint','힌트나 풀이가 이상해요'],['etc','그 밖에 이상해요']];
+function askHelp(pid){ if(MIRROR) return; const a=(REC.ask||{})[pid];
+  if(a&&!a.ok){ REC.ask=Object.assign({},REC.ask,{[pid]:Object.assign({},a,{ok:Date.now()})}); saveRec(); send({t:'ask'}); render(); toast('이제 알겠다고 선생님께 알렸어요'); return; }
+  REC.ask=Object.assign({},REC.ask,{[pid]:{t:Date.now(), loc:locText()}}); saveRec(); send({t:'ask'}); render();
+  toast('선생님께 알렸어요. 기다리는 동안 힌트를 하나씩 봐요',3500); }
+function repSend(pid,k){ if(MIRROR) return; REC.rep=Object.assign({},REC.rep,{[pid+'-'+k]:{pid,k,t:Date.now(),loc:locText()}}); UI.repFor=null; saveRec(); send({t:'rep'}); render(); toast('알려 줘서 고마워요! 선생님이 확인할게요'); }
 function viewProb(p){
   const s=stOf(p);
   const step= s.twinPending||s.twinDone ? 3 : (!s.d ? 1 : (s.canTwin ? 3 : 2));
-  let h=`<div class="phead"><span class="no">${p.no}</span><span class="tt">${p.title}</span><button class="ghost mini" onclick="go('list')">← 목록</button></div>
-    <div class="flow">${[CFG.lesson==='first'?'① 도전':'① 채점','② 다시 풀기','③ 확인 문제'].slice(0,s.tw?3:2).map((x,i)=>`<span class="${i+1===step?'cur':(i+1<step?'ok':'')}">${x}</span>`).join('')}</div>`;
+  let h=focusHead(p,s,step);
   if(s.twinPending){
-    return h+`<div class="card">${twinBlock(p,s,s.t2Pending?2:1)}<div class="lockmsg" style="margin-top:14px">📕 ${s.t2Pending?'재확인':'확인'} 문제를 내면 이 문제의 힌트·풀이가 다시 열려요.</div></div>`;
+    return helpBar(p)+h+`<div class="card">${twinBlock(p,s,s.t2Pending?2:1)}<div class="lockmsg" style="margin-top:14px">📕 ${s.t2Pending?'재확인':'확인'} 문제를 내면 이 문제의 힌트·풀이가 다시 열려요.</div></div>`;
   }
-  h+=`<div class="card">${probBox(p)}`;
+  h=helpBar(p)+h+`<div class="card">${probBox(p)}`;
   /* ① 채점 */
   const first=CFG.lesson==='first';
   h+=`<div class="sec"><div class="sec-h">${first?'① 도전':'① 채점'}</div>`;
@@ -595,7 +639,7 @@ function hintCheckHTML(p,i,active){
   if(a&&a.gave) return `<div class="hdone" style="background:#f3f0ea;border-color:#cdbfa6;color:var(--ink)">🏳 포기했어요. 정답: ${ansTxt()} → 종이에 옮겨 쓰고, 왜 그런지 힌트를 다시 읽어 봐요.</div>`;
   if(!active) return '';
   const last=a&&Array.isArray(a.v)?a.v:[];
-  return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<label>${c.l} <select class="hin"><option value="">고르기</option>${c.ch.map((o,k)=>`<option value="${k}">${o}</option>`).join('')}</select></label>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
+  return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<label class="chl">${c.l} <select class="hin"><option value="">고르기</option>${c.ch.map((o,k)=>`<option value="${k}">${o}</option>`).join('')}</select></label>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
     <button class="acc" onclick="checkHint('${p.id}',${i})">답 확인</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpHint('${p.id}',${i})">🏳 포기</button>`:''}
     <div class="hm" id="hm">${a&&a.n?`아직 아니에요 (${a.n}번 시도). 힌트를 다시 읽고 종이에 써 보세요.`:(tryLim(ck)>1?'답을 적고 확인을 누르세요. 맞히면 다음 힌트를 바로 볼 수 있어요.':'잘 생각해서 하나만 골라요. 기회는 한 번이에요.')}</div></div>`;
 }
@@ -616,15 +660,16 @@ function checkHint(pid,i){
   if(h.ha['h'+(i+1)].n>=tryLim(ck)){ render(); toast('정답을 보고 종이에 옮겨 써요'); return; }
   ins.forEach((x,j)=>{ x.classList.toggle('bad',!oks[j]); x.classList.toggle('good',oks[j]); });
   { const pl=box.closest('.hcard')&&box.closest('.hcard').querySelector('.prelink'); if(pl) pl.outerHTML=preLink(p,i); }   // 틀리면 🧩 버튼을 눈에 띄게
-  const m=box.querySelector('#hm'); if(m) m.textContent=`아직 아니에요 (${h.ha['h'+(i+1)].n}번 시도).${ck.length>1?' 빨간 칸을 다시 생각해 보세요.':''} 힌트를 다시 읽고 종이에 써 보세요.`;
+  const fast=UI.hT&&Date.now()-UI.hT<3000;   /* 3초 안에 틀리면 찍은 것으로 보고 물음부터 다시 읽게 */
+  const m=box.querySelector('#hm'); if(m) m.textContent=fast?'무엇을 묻고 있는지 먼저 확인해 봐요. 힌트를 천천히 다시 읽어요.':`아직 아니에요 (${h.ha['h'+(i+1)].n}번 시도).${ck.length>1?' 빨간 칸을 다시 생각해 보세요.':''} 힌트를 다시 읽고 종이에 써 보세요.`;
 }
 /* 첫 차시: 힌트 질문을 도저히 모르겠으면 포기 → 정답을 보여 줌 (포인트 없음, 다음 힌트 기다리는 시간은 그대로) */
-function fmtAns(x){ for(let d=2;d<=24;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return n+'/'+d; } return +x.toFixed(2); }
+function fmtAns(x){ for(let d=2;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return n+'/'+d; } return +x.toFixed(2); }
 function giveUpHint(pid,i){ if(MIRROR) return; const p=PBY[pid], prev=hintAns(pid,i)||{};
   if(!confirm('포기하면 이 힌트 질문의 정답을 보여 줘요. 포인트는 받지 못해요. 포기할까요?')) return;
   const h=Object.assign({},REC.hint[pid]); h.ha=Object.assign({},h.ha); h.ha['h'+(i+1)]={v:prev.v||[], ok:false, n:prev.n||0, gave:true};
   REC.hint[pid]=h; saveRec(); send({t:'hint',pid,lv:hintLv(pid)}); render(); }
-function openHint(pid){ const p=PBY[pid]; if(modeOf(pid)==='lock'||waitLeft(pid)) return;
+function openHint(pid){ UI.hT=Date.now(); const p=PBY[pid]; if(modeOf(pid)==='lock'||waitLeft(pid)) return;
   const lv=Math.min(p.hints.length,hintLv(pid)+1); REC.hint[pid]=Object.assign({},REC.hint[pid],{lv,t:Date.now()}); saveRec(); send({t:'hint',pid,lv}); render(); reveal('.hcard'); }
 function openSol(pid){ if(modeOf(pid)!=='all'||waitLeft(pid)) return;
   REC.hint[pid]=Object.assign({},REC.hint[pid],{sol:true}); saveRec(); send({t:'hint',pid,lv:hintLv(pid),sol:true}); render(); reveal('.hcard.sol'); }
@@ -662,7 +707,7 @@ function twinBlock(p,s,w){
   if(t.inp) h+=twinInputHTML(t,tr);
   else h+=`<div class="chs">${t.ch.map((c,i)=>{ let cls=''; if(done){ if(i===t.ok) cls='right'; else if(i===tr.a) cls='wrong'; } else if(i===pick) cls='sel';
       return `<button class="${cls}" ${done?'disabled style="opacity:1"':''} onclick="UI.twinPick['${t.id}']=${i};render()"><span class="n">${NUM[i]}</span>${c}</button>`; }).join('')}</div>`;
-  if(!done) h+= t.inp? `<div class="next"><button class="acc" onclick="submitTwinNum('${t.id}')">제출 (한 번만)</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpTwin('${t.id}')">🏳 포기</button>`:''}<span class="cd">종이에 풀고 답을 적어요 · 칸을 누르면 나오는 키보드의 <b>π</b>, <b>분수</b> 버튼을 써요</span></div>`
+  if(!done) h+= t.inp? `<div class="next"><button class="acc" onclick="submitTwinNum('${t.id}')">제출 (한 번만)</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpTwin('${t.id}')">🏳 포기</button>`:''}<span class="cd">종이에 풀고 답을 적어요 · 칸을 누르면 나오는 키보드의 ${HASPI?'<b>π</b>, ':''}<b>분수</b> 버튼을 써요</span></div>`
     : `<div class="next"><button class="acc" ${pick==null?'disabled':''} onclick="submitTwin('${t.id}')">제출 (한 번만)</button><span class="cd">종이에 풀고 답을 골라요</span></div>`;
   else {
     h+= tr.a===t.ok? `<div class="verdict r">⭕ ${two?'이번엔 맞혔어요! 놓친 것을 고쳤어요. 이 문제도 완성!':'정답이에요! 이 문제는 완성!'}</div>` : `<div class="verdict w">❌ ${two?'이번에도 아쉬워요':'아쉬워요'}</div>`;
@@ -968,7 +1013,7 @@ function viewMix(){
 function mixRule(k){ const M=UI.MX, q=M.qs[M.i]; q.rule=(k===q.k); mixSave(); render(); }
 function mixAns(){ const M=UI.MX, q=M.qs[M.i], inp=document.querySelector('#view input.mix-in'); if(!inp) return; const v=inp.value.trim(); if(!v) return;
   if(parseNum(v)==null){ toast('숫자만 넣어 주세요 (π와 단위는 칸 옆에)'); return; }
-  q.ans=numEq(v,q.it.ans); toast(q.ans?'⭕ 정답!':`❌ 정답은 ${q.it.ans}`); M.i++; mixSave(); render(); window.scrollTo(0,0); }
+  q.ans=numEq(v,q.it.ans); toast(q.ans?'⭕ 정답!':`❌ 정답은 ${Number.isInteger(q.it.ans)?q.it.ans:fmtAns(q.it.ans)}`); M.i++; mixSave(); render(); window.scrollTo(0,0); }
 function mixSave(){ const M=UI.MX; REC.mix={at:M.at, n:M.qs.filter(q=>q.ans!=null).length, ok:M.qs.filter(q=>q.ans===true).length, rok:M.qs.filter(q=>q.rule===true).length, done:M.i>=M.qs.length}; saveRec(); send({t:'mix'}); }
 
 /* ---------- ⭐ 포인트 (학습 기록에서 계산, points.js) ---------- */
@@ -1063,6 +1108,8 @@ function mergeRec(a,b){
   r.resetSeen=Math.max(r.resetSeen||0,b.resetSeen||0);
   r.mergedAt=Math.max(r.mergedAt||0,+b.mergedAt||0);
   r.err=Object.assign({},b.err,r.err); r.rule=Object.assign({},b.rule,r.rule);
+  r.ask=Object.assign({},b.ask,r.ask); for(const k in (b.ask||{})) if(b.ask[k].ok&&!r.ask[k].ok) r.ask[k]=b.ask[k];
+  r.rep=Object.assign({},b.rep,r.rep);
   { const x=r.game||{}, y=b.game||{}; if((+y.used||0)>(+x.used||0)) r.game=y; }
   if(b.mix&&(!r.mix||(+b.mix.at||0)>(+r.mix.at||0)||((+b.mix.at||0)===(+r.mix.at||0)&&(+b.mix.n||0)>(+r.mix.n||0)))) r.mix=b.mix;
   return r;
