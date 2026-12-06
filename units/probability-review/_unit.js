@@ -24,18 +24,28 @@ const COND = [
   {t:s=>`두 눈의 수가 같은`, f:()=>(a,b)=>a===b, pick:()=>0}
 ];
 const BASIC_GEN = {
-  K1(){ const [x,y]=rnd(SETS), a=ri(2,7), b=ri(2,7);
+  K1(){ if(Math.random()<.3) return BASIC_GEN.K1x();
+    const [x,y]=rnd(SETS), a=ri(2,7), b=ri(2,7);
     return {text:`${x} ${a}개와 ${y} ${b}개 중에서 한 개를 고르는 경우의 수를 구하시오.`, fig:null, kind:'num', ans:a+b, suffix:'가지',
-      steps:[ {tag:'1단계', q:`${x}와 ${y}를 <b>함께</b> 고르나요?`, kind:'mc', choices:['아니요, 둘 중 하나만 골라요','네, 하나씩 함께 골라요'], ok:0},
+      steps:[ {tag:'1단계', q:`${x} 하나만 골라도 원하는 결과가 <b>완성</b>되나요?`, kind:'mc', choices:['네, 하나만으로 완성돼요','아니요, 다음 단계가 더 있어요'], ok:0},
               {tag:'2단계', q:'두 경우의 수를 어떻게 할까요?', kind:'mc', choices:ADD_MUL.slice(), ok:0},
               {tag:'3단계', q:`${a} + ${b} = ?`, kind:'num', ans:a+b, suffix:'가지'} ],
-      exp:`동시에 일어나지 않으므로 ${a} + ${b} = <b>${a+b}</b>가지`}; },
+      exp:`${x}만 골라도, ${y}만 골라도 완성이고 서로 겹치지 않으므로 ${a} + ${b} = <b>${a+b}</b>가지`}; },
+  /* K1 반례: 완성이어도 겹치면 그냥 더하면 안 돼요 (겹치는 수는 한 번만) */
+  K1x(){ const n=rnd([10,12,15,20]), pr=rnd([[2,3],[2,5],[3,4],[2,7],[3,5]]), [a,b]=pr;
+    const A=[], B=[], AB=[], U=[]; for(let k=1;k<=n;k++){ const x=k%a===0, y=k%b===0; if(x) A.push(k); if(y) B.push(k); if(x&&y) AB.push(k); if(x||y) U.push(k); }
+    if(!AB.length) return BASIC_GEN.K1x();
+    return {text:`1부터 ${n}까지의 자연수가 각각 적힌 ${n}장의 카드 중에서 한 장을 뽑을 때, ${a}의 배수 또는 ${b}의 배수가 나오는 경우의 수를 구하시오.`, fig:null, kind:'num', ans:U.length, suffix:'가지',
+      steps:[ {tag:'1단계', q:`${a}의 배수와 ${b}의 배수에 <b>겹치는</b> 수가 있나요?`, kind:'mc', choices:['네, 둘 다인 수가 있어요','아니요, 겹치지 않아요'], ok:0},
+              {tag:'2단계', q:`겹치는 수(${a}의 배수이면서 ${b}의 배수)는 몇 개?`, kind:'num', ans:AB.length, suffix:'개'},
+              {tag:'3단계', q:`겹치는 수는 한 번만 세면 모두 몇 가지?`, kind:'num', ans:U.length, suffix:'가지'} ],
+      exp:`${a}의 배수 ${A.length}개, ${b}의 배수 ${B.length}개인데 ${AB.join(', ')}이(가) 겹쳐요.<br>${A.length} + ${B.length} − ${AB.length} = <b>${U.length}</b>가지 (그냥 더한 ${A.length+B.length}가지는 틀려요)`}; },
   K2(){ const [x,y]=rnd(PAIRS), a=ri(2,6), b=ri(2,5);
     return {text:`${x} ${a}개와 ${y} ${b}개 중에서 ${x} 1개와 ${y} 1개를 짝 지어 고르는 경우의 수를 구하시오.`, fig:null, kind:'num', ans:a*b, suffix:'가지',
-      steps:[ {tag:'1단계', q:`${x}와 ${y}를 <b>함께</b> 고르나요?`, kind:'mc', choices:['네, 하나씩 함께 골라요','아니요, 둘 중 하나만 골라요'], ok:0},
+      steps:[ {tag:'1단계', q:`${x}만 고르면 원하는 결과가 <b>완성</b>되나요?`, kind:'mc', choices:['네, 하나만으로 완성돼요','아니요, 다음 단계가 더 있어요'], ok:1},
               {tag:'2단계', q:'두 경우의 수를 어떻게 할까요?', kind:'mc', choices:ADD_MUL.slice(), ok:1},
               {tag:'3단계', q:`${a} × ${b} = ?`, kind:'num', ans:a*b, suffix:'가지'} ],
-      exp:`${x} 하나마다 ${y}가 ${b}가지씩 → ${a} × ${b} = <b>${a*b}</b>가지`}; },
+      exp:`${x}만으로는 미완성, ${x} 하나<b>마다</b> ${y}가 ${b}가지씩 → ${a} × ${b} = <b>${a*b}</b>가지`}; },
   K3(){ const c=rnd(COND), s=c.pick(), ps=dicePairs(c.f(s)), n=ps.length;
     if(!n) return BASIC_GEN.K3();
     return {text:`서로 다른 두 개의 주사위를 동시에 던질 때, ${c.t(s)} 경우의 수를 구하시오.`, fig:null, kind:'num', ans:n, suffix:'가지',
@@ -61,7 +71,7 @@ const BASIC_GEN = {
       exp:`1 − ${F(1,2**k)} = <b>${F(2**k-1,2**k)}</b>`}; },
   K6(){ if(Math.random()<.5){ const a=rnd([0.2,0.3,0.4,0.5,0.6,0.7,0.8]), b=rnd([0.3,0.4,0.5,0.6,0.9]), ab=Math.round(a*b*100)/100;
       return {text:`A, B 두 사람이 어떤 문제를 맞힐 확률이 각각 ${a}, ${b}이다. 두 사람이 모두 맞힐 확률을 구하시오.`, fig:null, kind:'num', ans:ab, suffix:'',
-        steps:[ {tag:'1단계', q:'두 사건이 <b>동시에</b> 일어날 확률은?', kind:'mc', choices:['두 확률을 곱해요','두 확률을 더해요'], ok:0},
+        steps:[ {tag:'1단계', q:'A가 맞힌 것만으로는 미완성이고, 두 사람은 서로 <b>영향을 주지 않아요</b>. 두 사람이 모두 맞힐 확률은?', kind:'mc', choices:['두 확률을 곱해요','두 확률을 더해요'], ok:0},
                 {tag:'2단계', q:`${a} × ${b} = ?`, kind:'num', ans:ab, suffix:''} ],
         exp:`${a} × ${b} = <b>${ab}</b>`}; }
     const e=rnd([['짝수',3],['3의 배수',2],['소수',3],['4 이상',3]]);
@@ -72,12 +82,12 @@ const BASIC_GEN = {
       exp:`${F(1,2)} × ${fr(e[1],6)} = <b>${fr(e[1],12)}</b>`}; }
 };
 const BASIC_TYPES=[
-  {k:'K1', name:'또는 → 더하기', desc:'둘 중 하나를 고르는 경우의 수', rule:'동시에 일어나지 않으면 경우의 수를 더한다', steps:['1단계 함께 고르나요?','2단계 더할까 곱할까','3단계 답']},
-  {k:'K2', name:'함께 → 곱하기', desc:'하나씩 짝 지어 고르는 경우의 수', rule:'함께(잇달아) 일어나면 경우의 수를 곱한다', steps:['1단계 함께 고르나요?','2단계 더할까 곱할까','3단계 답']},
+  {k:'K1', name:'완성 → 더하기', desc:'하나만 일어나도 완성 · 겹치는지도 확인', rule:'하나만 일어나도 완성되고 서로 겹치지 않으면 경우의 수를 더한다 (겹치면 한 번만 센다)', steps:['1단계 완성인가 · 겹치나','2단계 더할까 곱할까','3단계 답']},
+  {k:'K2', name:'미완성 → 곱하기', desc:'한 단계씩 이어 고르는 경우의 수', rule:'각각이 한 단계(미완성)이면 경우의 수를 곱한다', steps:['1단계 완성인가','2단계 더할까 곱할까','3단계 답']},
   {k:'K3', name:'두 주사위 순서쌍 세기', desc:'(1, 2)와 (2, 1)은 다른 경우', rule:'두 주사위는 순서쌍으로 빠짐없이 센다', steps:['1단계 순서쌍','2단계 세기']},
   {k:'K4', name:'확률 = 경우의 수 ÷ 전체', desc:'주머니에서 공 꺼내기', rule:'확률 = (일어나는 경우의 수) ÷ (모든 경우의 수)', steps:['1단계 전체','2단계 일어나는 경우','3단계 확률']},
   {k:'K5', name:'일어나지 않을 확률 · 적어도', desc:'1 − p', rule:'일어나지 않을 확률(적어도) = 1 − p', steps:['1단계 반대 경우','2단계 계산']},
-  {k:'K6', name:'동시에 → 확률의 곱', desc:'두 사건이 함께 일어날 확률', rule:'두 사건이 동시에 일어날 확률은 곱한다', steps:['1단계 동시에','2단계 계산']}
+  {k:'K6', name:'영향 없는 두 단계 → 확률의 곱', desc:'서로 영향을 주지 않는 두 사건이 함께 일어날 확률', rule:'두 사건이 서로 영향을 끼치지 않을 때, 두 사건이 함께 일어날 확률은 곱한다', steps:['1단계 미완성 · 영향 없음','2단계 계산']}
 ];
 
 const CAUSES = [
@@ -91,7 +101,9 @@ window.UNIT = {
   id:'probability-review',
   title:'확률 단원 마무리',
   sub:'중2 Ⅷ. 확률 · 스스로 마무리하기',
-  inputMode:'text',                          // 기초 연습 답 칸: 분수(1/4)를 쓸 수 있게 글자 키보드
+  inputMode:'text',
+  hintNames:['밑줄·결과 맛보기','조건 확인','각각 구하기'],   // 수업 4단계 루틴의 이름 (4단계 검산은 finalCheck)
+  finalCheck:{groups:['prob','calc'], text:'✅ <b>4단계 검산</b> · 내 답이 0 ≤ <i class="mv">p</i> ≤ 1 안에 있나요? 1보다 크거나 0보다 작으면 어딘가 잘못 셌어요.'},                          // 기초 연습 답 칸: 분수(1/4)를 쓸 수 있게 글자 키보드
   groups:UB.GROUPS, problems:byNo(UB.problems), twins:byNo(UB.twins), twins2:byNo(UB.twins2), causes:CAUSES,
   basicTypes:BASIC_TYPES, basicVideo:{}, basicGen:BASIC_GEN, basicFor:UB.basicFor
 };

@@ -277,6 +277,7 @@ body.focus .toast{bottom:84px}
 .donenext{margin-top:18px;padding:16px;border:2px solid var(--ok);border-radius:var(--r-xl);background:#eefaf1;text-align:center}
 .donenext .dn-h{font-size:var(--fs-20);font-weight:900;color:var(--ok);margin-bottom:4px}
 .donenext button.big{margin-top:12px;width:100%;max-width:360px;font-size:var(--fs-18);padding:14px}
+.fcheck{margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--warn-soft);border:1px dashed var(--warn);font-size:var(--fs-15);line-height:1.6}
 .helpbar button.on{border-color:var(--ask);color:var(--ask-ink);background:var(--ask-soft)}
 .reppan{position:fixed;left:12px;right:12px;bottom:76px;z-index:31;max-width:520px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:var(--r-xl);padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .reppan .causes button{width:100%}
@@ -330,7 +331,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.5;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.6;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -660,12 +661,15 @@ function viewPre(){ const R=UI.PR; if(!R||!PRE[R.k]) return viewList(); const D=
 function stuckFirst(pid){ REC.seen[pid]=true; REC.diag[pid]='t'; saveRec(); send({t:'diag',pid,v:'t'}); render(); reveal('.errpick'); }
 function seeAns(pid){ REC.seen[pid]=true; saveRec(); send({t:'seen',pid}); render(); reveal('.marks'); }
 function setDiag(pid,k){ if(k) REC.diag[pid]=k; else delete REC.diag[pid]; saveRec(); send({t:'diag',pid,v:k||null}); render(); }
+/* 4단계 검산 (단원 finalCheck: 확률 문제에 0 ≤ p ≤ 1 확인 한 줄) */
+function finalCheckHTML(p){ const fc=U.finalCheck; return fc&&(fc.groups||[]).includes((PBY[p.of]||p).group)?`<div class="fcheck">${fc.text}</div>`:''; }
 function hintSection(p,s){
   const md=modeOf(p.id), lv=s.lv, n=s.n; let h='';
   if(md==='lock') return `<div class="lockmsg">🔒 선생님이 이 문제의 힌트를 잠갔어요. 함께 볼 거예요. 그동안 혼자 도전해 봐요!</div>`;
   const solShown=REC.hint[p.id]&&REC.hint[p.id].sol;
-  for(let i=0;i<lv&&i<n;i++) h+=`<div class="hcard"><div class="hl">힌트 ${i+1} / ${n} ${SAYBTN}</div><div class="htx">${p.hints[i]}</div>${hintCheckHTML(p,i,i===lv-1&&!solShown)}${preLink(p,i)}</div>`;
+  for(let i=0;i<lv&&i<n;i++) h+=`<div class="hcard"><div class="hl">힌트 ${i+1} / ${n}${(U.hintNames||[])[i]?` · ${U.hintNames[i]}`:''} ${SAYBTN}</div><div class="htx">${p.hints[i]}</div>${hintCheckHTML(p,i,i===lv-1&&!solShown)}${preLink(p,i)}</div>`;
   if(solShown && md==='all' && UI.cover[p.id]!==1) h+=`<div class="hcard sol"><div class="hl">풀이</div>${p.sol}<div class="rule">💡 ${p.rule}</div></div>`;
+  if(lv>=n) h+=finalCheckHTML(p);
   const left=waitLeft(p.id), ask=lv>0&&ckOf(p,lv-1)&&!hintOk(p.id,lv-1), gate=lv>0&&hintGate(p.id,lv-1)&&!solShown;
   const wmsg=gate?'👆 위 힌트 질문에 먼저 답해요. 맞히면 바로 열리고, 두 번 틀리면 정답을 알려 줘요':ask?`종이에 옮겨 쓰고 힌트를 다시 읽어 보세요 · ${left}초 뒤에 열 수 있어요`:`종이에 다시 풀어 보세요 · ${left}초 뒤에 열 수 있어요`;
   const dis=gate?'disabled data-gate="1"':left?'disabled':'';
@@ -763,6 +767,7 @@ function twinBlock(p,s,w){
   if(t.inp) h+=twinInputHTML(t,tr);
   else h+=`<div class="chs">${t.ch.map((c,i)=>{ let cls=''; if(done){ if(i===t.ok) cls='right'; else if(i===tr.a) cls='wrong'; } else if(i===pick) cls='sel';
       return `<button class="${cls}" ${done?'disabled style="opacity:1"':''} onclick="UI.twinPick['${t.id}']=${i};render()"><span class="n">${NUM[i]}</span>${c}</button>`; }).join('')}</div>`;
+  if(!done) h+=finalCheckHTML(t);
   if(!done) h+= t.inp? `<div class="next"><button class="acc" onclick="submitTwinNum('${t.id}')">제출 (한 번만)</button>${CFG.lesson==='first'?`<button class="ghost" onclick="giveUpTwin('${t.id}')">🏳 포기</button>`:''}<span class="cd">종이에 풀고 답을 적어요 · 칸을 누르면 나오는 키보드의 ${HASPI?'<b>π</b>, ':''}<b>분수</b> 버튼을 써요</span></div>`
     : `<div class="next"><button class="acc" ${pick==null?'disabled':''} onclick="submitTwin('${t.id}')">제출 (한 번만)</button><span class="cd">종이에 풀고 답을 골라요</span></div>`;
   else {
