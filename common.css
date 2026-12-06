@@ -1,9 +1,5 @@
 /* 학생·교사 화면 공통 */
-:root{
-  --ink:#1d2433; --paper:#f4f1ea; --card:#fff; --line:#ddd6c8; --muted:#6b6f78;
-  --acc:#2f5d9e; --acc-soft:#e6eef9;
-  --o:#2e8b57; --o-soft:#e3f3ea; --t:#d99a00; --t-soft:#fdf3d6; --x:#cf3f54; --x-soft:#fbe5e8;
-}
+/* 색·글자 크기·둥글기는 tokens.css 한 곳에서 정해요 */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 body{font-family:"Noto Sans KR",system-ui,sans-serif;font-size:18px;color:var(--ink);background:var(--paper);line-height:1.55}
@@ -50,3 +46,14 @@ body:not(.fig-bold) .fig text{font-size:21px}
 .katex{font-size:1.08em}
 .ptext .katex,.hcard .katex,.exp .katex{font-size:1.12em}
 :root{--ML__static-fonts:true}   /* MathLive가 글꼴을 따로 받지 않고 KaTeX 글꼴을 씀 */
+
+/* 확률 단원 그림: 도수분포표 · 두 주사위 표 · 보기 상자 */
+.ftab{border-collapse:collapse;margin:4px auto;font-size:var(--fs-16);background:#fff}
+.ftab caption{font-weight:700;margin-bottom:4px}
+.ftab th,.ftab td{border:1px solid var(--ink);padding:4px 14px;text-align:center}
+.ftab th{background:var(--paper)}
+.dtab{border-collapse:collapse;font-size:var(--fs-13);margin:4px 0}
+.dtab th,.dtab td{border:1px solid var(--line);padding:3px 5px;text-align:center}
+.dtab th{background:var(--paper)}
+.dtab td.on{background:var(--ask-soft);font-weight:700;color:var(--ask-ink)}
+.bogi{border:1.5px solid var(--line);border-radius:var(--r);padding:8px 12px;margin-top:8px;font-weight:500;line-height:1.8;background:#fff}

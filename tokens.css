@@ -1,0 +1,30 @@
+/* ───────── 단원 마무리 디자인 값 한 곳 ─────────
+ * 색·글자 크기·모서리 둥글기를 여기서만 정해요. 다른 CSS는 var(--이름)으로 써요.
+ * 뜻이 있는 색: 파랑(--given) = 주어진 것, 주황(--ask) = 구할 것, 노랑(--hi) = 지금 할 것, 잉크 = 기본 도형.
+ * 글의 색과 그림의 색이 같아야 해요. JS로 그리는 SVG도 같은 값을 써요.
+ * 예전 이름(--acc, --o, --t, --x …)은 지금 화면이 쓰고 있어서 남겨 두었어요. 새 화면은 뜻 이름을 써요.
+ */
+:root{
+  /* 바탕·잉크 */
+  --ink:#1d2433; --paper:#f4f1ea; --card:#fff; --line:#ddd6c8; --muted:#6b6f78;
+  /* 뜻이 있는 색 */
+  --given:#2f5d9e; --given-soft:#e6eef9;      /* 주어진 것 · 눌러 볼 수 있는 것 */
+  --ask:#e08a1e;   --ask-soft:#fff1dc; --ask-ink:#a85b00;   /* 구할 것 */
+  --hi:#ffe266;    --hi-soft:#fff6c7;         /* 지금 할 것 */
+  --ok:#2e8b57;    --ok-soft:#e3f3ea;         /* 맞음 */
+  --bad:#cf3f54;   --bad-soft:#fbe5e8;        /* 틀림 */
+  --warn:#d99a00;  --warn-soft:#fdf3d6;       /* 막힘 · 주의 */
+  /* 예전 이름 (지금 화면이 씀) */
+  --acc:var(--given); --acc-soft:var(--given-soft);
+  --o:var(--ok); --o-soft:var(--ok-soft); --t:var(--warn); --t-soft:var(--warn-soft); --x:var(--bad); --x-soft:var(--bad-soft);
+  /* 글자 크기 */
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
+  --fs-17:17px; --fs-18:18px; --fs-20:20px; --fs-22:22px; --fs-24:24px;
+  /* 모서리 둥글기 */
+  --r-xs:6px; --r-sm:8px; --r-md:10px; --r:12px; --r-lg:14px; --r-xl:16px; --r-pill:999px;
+  color-scheme:light;
+}
+/* 움직임 줄이기 설정이 켜진 기기에서는 애니메이션을 생략해요 */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
