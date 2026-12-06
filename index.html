@@ -325,7 +325,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.3;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.4;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -523,10 +523,21 @@ function pinText(){
 function pinMount(){ const b=document.createElement('button'); b.className='pinbtn'; b.title='📍 지금 위치 복사 (고칠 곳 알려 주기)'; b.textContent='📍'; b.onclick=pinOpen; document.body.appendChild(b); }
 function pinOpen(){ const old=document.querySelector('.pinpan'); if(old){ old.remove(); return; } const t=pinText();
   const d=document.createElement('div'); d.className='pinpan';
-  d.innerHTML=`<b>📍 지금 위치</b> <span class="muted">— 고칠 점을 한 줄 덧붙여 Claude에게 붙여 넣어 주세요</span><textarea readonly>${esc(t)}</textarea><div class="next"><button class="acc" id="pinCopy">복사하기</button><button class="ghost" onclick="this.closest('.pinpan').remove()">닫기</button></div>`;
+  d.innerHTML=`<b>📍 지금 위치</b> <span class="muted">— 고칠 점을 한 줄 덧붙여 Claude에게 붙여 넣어 주세요</span><textarea readonly>${esc(t)}</textarea><div class="next"><button class="acc" id="pinCopy">복사하기</button><button class="ghost" onclick="this.closest('.pinpan').remove()">닫기</button></div>
+    <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><b>🔄 시연 기록 처음으로</b><div class="next">${UI.view==='prob'?`<button class="ghost" onclick="demoReset('${UI.pid}')">이 문제만 (${PBY[UI.pid].no}번)</button>`:''}${UI.view==='bt'?`<button class="ghost" onclick="demoReset('bt:${UI.bt}')">이 기초 유형만</button>`:''}<button class="ghost" style="border-color:var(--bad);color:var(--bad)" onclick="demoReset()">전부</button></div></div>`;
   document.body.appendChild(d); const ta=d.querySelector('textarea');
   const copy=()=>{ ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} (navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>ok):Promise.resolve(ok)).then(r=>toast(r||ok?'위치를 복사했어요. Claude에게 붙여 넣어 주세요':'글을 길게 눌러 직접 복사해 주세요')); };
   d.querySelector('#pinCopy').onclick=copy; copy(); }
+/* 🔄 시연 기록 초기화 (시연 화면에서만): 전부 · 이 문제만 · 이 기초 유형만 */
+function demoReset(what){ if(!DEMO||MIRROR) return;
+  if(!what){ REC=emptyRec(); UI.twinPick={}; UI.cover={}; UI.showHints={}; UI.MX=null; }
+  else if(what.startsWith('bt:')){ const k=what.slice(3); delete REC.bas[k]; if(REC.vid) delete REC.vid[k]; newBasic(); }
+  else { const pid=what; for(const f of ['diag','seen','hint','solved','err','rule','ask']) if(REC[f]) delete REC[f][pid];
+    for(const t of [TOF[pid],T2OF[pid]]) if(t){ delete REC.twin[t.id]; delete UI.twinPick[t.id]; }
+    for(const k in (REC.rep||{})) if(REC.rep[k].pid===pid) delete REC.rep[k];
+    delete UI.cover[pid]; delete UI.showHints[pid]; UI.causeFor=null; }
+  saveRec(); const pp=document.querySelector('.pinpan'); if(pp) pp.remove(); render(); window.scrollTo(0,0);
+  toast(what? '이 부분의 시연 기록을 처음으로 돌렸어요' : '시연 기록을 모두 처음으로 돌렸어요'); }
 function jumpTo(){ let g=''; try{ g=new URLSearchParams(location.search).get('go')||''; }catch(e){} if(!g) return;
   const [a,b]=g.split('.');
   if(PBY[a]) go('prob',a); else if(a==='bt'&&BBY[b]) go('bt',b); else if(a==='pre'&&PRE[b]) goPre(b,null,0); else if(['list','bas','pts','mix'].includes(a)) go(a); }
