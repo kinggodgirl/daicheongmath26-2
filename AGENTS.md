@@ -50,6 +50,6 @@
 1. `tasks/_양식.md`를 복사해 `tasks/Txx.md` 쪽지를 만들어요(할 일 · 고칠 파일 · 인계).
 2. 고친 뒤 `node tests/verify.mjs` 통과, 화면을 바꿨으면 `node tests/smoke.mjs`(playwright 있을 때).
 3. 커밋·PR 제목 맨 앞에 `[Txx]` → 문제가 생기면 그 작업만 되돌려요.
-4. `index.html`·`teacher.html`의 `APP_VER`를 둘 다 올려요.
+4. `index.html`·`teacher.html`의 `APP_VER`를 둘 다 올리고, 같은 파일의 `units/list.js?v=`·`points.js?v=`도 같은 값으로 (옛 파일 캐시 막기, 검사 05-app이 확인).
 5. 쪽지의 상태를 `완료`로 바꾸고 `## 인계`에 **확인한 것 / 확인하지 못한 것**을 나눠 적어요.
 - 빌드 도구·React·Tailwind·번들러는 쓰지 않아요.

@@ -3,6 +3,7 @@ import {read} from '../load.mjs';
 export default function(){
   const errs = [];
   const v = f => (read(f).match(/const APP_VER=([\d.]+)/)||[])[1];
+  for(const f of ['index.html','teacher.html']) for(const js of ['units/list.js','points.js']) if(!read(f).includes(`<script src="${js}?v=${v(f)}">`)) errs.push(`${f}: ${js}?v= 가 APP_VER(${v(f)})와 달라요 (옛 파일 캐시 막기)`);
   if(v('index.html') !== v('teacher.html')) errs.push(`APP_VER 가 달라요: index ${v('index.html')} · teacher ${v('teacher.html')}`);
   const tk = read('tokens.css');
   for(const n of ['--ink','--given','--ask','--hi','--ok','--bad','--fs-16','--r']) if(!tk.includes(n+':')) errs.push(`tokens.css 에 ${n} 이 없어요`);

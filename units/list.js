@@ -23,5 +23,7 @@ window.UNITS = [
   window.unitExists = has;
   const u = window.UNITS.find(x => x.id === id);
   window.UNIT_FILES = u.files ? u.files.map(f => 'units/' + id + '/' + f + '.js') : ['units/' + id + '.js'];
-  document.write(['units/_lib.js','units/_prereq.js'].concat(window.UNIT_FILES).map(f => '<script src="' + f + '"><\/script>').join(''));
+  /* 고칠 때마다 브라우저가 옛 파일을 쓰지 않게: index·teacher가 list.js?v=APP_VER 로 부르면 그 v를 단원 파일에도 붙여요 */
+  const V = (()=>{ try{ return new URL(document.currentScript.src).searchParams.get('v')||''; }catch(e){ return ''; } })();
+  document.write(['units/_lib.js','units/_prereq.js'].concat(window.UNIT_FILES).map(f => '<script src="' + f + (V?'?v='+V:'') + '"><\/script>').join(''));
 })();
