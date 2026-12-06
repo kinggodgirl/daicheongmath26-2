@@ -282,6 +282,11 @@ body.focus .toast{bottom:84px}
 .donenext{margin-top:18px;padding:16px;border:2px solid var(--ok);border-radius:var(--r-xl);background:#eefaf1;text-align:center}
 .donenext .dn-h{font-size:var(--fs-20);font-weight:900;color:var(--ok);margin-bottom:4px}
 .donenext button.big{margin-top:12px;width:100%;max-width:360px;font-size:var(--fs-18);padding:14px}
+.rubric{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.rubric label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:2px solid var(--line);border-radius:var(--r);background:#fff;font-size:var(--fs-16)}
+.rubric input{width:20px;height:20px;margin-top:2px}
+.pickans button.hopt{flex:0 1 auto;min-width:64px;text-align:center}
+.pickans button.hopt.sel{border-color:var(--acc);background:var(--acc-soft);font-weight:800}
 .fcheck{margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--warn-soft);border:1px dashed var(--warn);font-size:var(--fs-15);line-height:1.6}
 .helpbar button.on{border-color:var(--ask);color:var(--ask-ink);background:var(--ask-soft)}
 .reppan{position:fixed;left:12px;right:12px;bottom:76px;z-index:31;max-width:520px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:var(--r-xl);padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -336,7 +341,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.9;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.10;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -358,7 +363,7 @@ $('hTitle').textContent=U.title; $('hSub').textContent=U.sub; $('mTitle').textCo
 /* ---------- 상태 ---------- */
 let CFG={wait:30, mode:{}, lesson:'first', mix:0, game:0, bb:0, bbMax:10};
 if(DEMO) CFG.wait=5;
-function emptyRec(){ return {diag:{}, seen:{}, hint:{}, solved:{}, twin:{}, bas:{}, err:{}, rule:{}, game:{used:0,st:{},rolls:[],hit:{}}}; }
+function emptyRec(){ return {diag:{}, seen:{}, ans:{}, hint:{}, solved:{}, twin:{}, bas:{}, err:{}, rule:{}, game:{used:0,st:{},rolls:[],hit:{}}}; }
 let REC=emptyRec();
 let UI={view:'list', pid:null, causeFor:null, showHints:{}, twinPick:{}, bt:null, BS:null, cover:{}, MX:null, gmode:'oe', gpick:null, rolling:false, last:null, pts:null};
 /* 이름 정리: 띄어쓰기·'번'·앞자리 0을 통일 → '7 김민준' (같은 학생이 다르게 써서 기록이 나뉘지 않게) */
@@ -459,7 +464,7 @@ function viewList(){
   const done=P.filter(isDone).length, nx=nextProb(), pct=Math.round(done/P.length*100);
   let h=`<div class="phase-h">문제 목록</div><div class="phase-d">풀고 싶은 문제를 골라요. 문제마다 <b>① 도전 → ② 다시 풀기${TW.length?' → ③ 확인 문제':''}</b> 순서로 진행해요.</div>`;
   if(CFG.mix && !(REC.mix&&REC.mix.at===CFG.mix&&REC.mix.done)) h+=`<div class="cheer" style="background:#efe7fb;border-color:#b89ad8">🔀 <b>섞어 풀기</b>가 열렸어요! 오늘 배운 생각을 섞어서 4문제 풀어요. <button class="acc" style="margin-left:8px" onclick="go('mix')">${REC.mix&&REC.mix.at===CFG.mix?'이어서 풀기':'시작하기'}</button></div>`;
-  h+=`<div class="cheer" style="background:#eef5ff;border-color:#9cc0ef">✏ 내가 원하는 사건에 <b>밑줄</b>을 치고, 그 <b>결과를 하나</b> 꼭 적은 뒤 풀어 보세요. 개념이 낯설면 ${BT.length?'<b>🧱 기초 연습</b>으로 먼저 몸풀기를 해도 좋아요.':'선생님께 물어보세요.'}</div>`;
+  h+=`<div class="cheer" style="background:#eef5ff;border-color:#9cc0ef">✏ 풀기 전에 공책에 <b>✔ 되는 결과 하나</b>, <b>✘ 안 되는 결과 하나</b>를 적어 보세요. (예: 두 눈의 수의 차가 4 → ✔ (1, 5) ✘ (2, 3)) 개념이 낯설면 ${BT.length?'<b>🧱 기초 연습</b>으로 먼저 몸풀기를 해도 좋아요.':'선생님께 물어보세요.'}</div>`;
   h+=`<div class="prog"><div class="pl"><b>완성 ${done} / ${P.length}</b><span class="muted">${TW.length?'확인 문제까지 맞히면 완성이에요':'해결하면 완성이에요'}</span></div><div class="pb"><div style="width:${pct}%"></div></div></div>`;
   if(done===P.length) h+=`<div class="cheer">🎉 모든 문제를 완성했어요! 아래 <b>나의 돌아보기</b>를 읽고, 시간이 남으면 ${BT.length?'기초 연습에서 ⭐를 모아 보거나 ':''}친구를 도와주세요.</div>`;
   h+=`<div class="plist">`;
@@ -545,7 +550,7 @@ function pinOpen(){ const old=document.querySelector('.pinpan'); if(old){ old.re
 function demoReset(what){ if(!DEMO||MIRROR) return;
   if(!what){ REC=emptyRec(); UI.twinPick={}; UI.cover={}; UI.showHints={}; UI.MX=null; }
   else if(what.startsWith('bt:')){ const k=what.slice(3); delete REC.bas[k]; if(REC.vid) delete REC.vid[k]; newBasic(); }
-  else { const pid=what; for(const f of ['diag','seen','hint','solved','err','rule','ask']) if(REC[f]) delete REC[f][pid];
+  else { const pid=what; for(const f of ['diag','seen','ans','hint','solved','err','rule','ask']) if(REC[f]) delete REC[f][pid];
     for(const t of [TOF[pid],T2OF[pid]]) if(t){ delete REC.twin[t.id]; delete UI.twinPick[t.id]; }
     for(const k in (REC.rep||{})) if(REC.rep[k].pid===pid) delete REC.rep[k];
     delete UI.cover[pid]; delete UI.showHints[pid]; UI.causeFor=null; }
@@ -571,12 +576,15 @@ function viewProb(p){
   /* ① 채점 */
   /* 수업은 한 가지(첫 차시): 먼저 도전 → 정답 확인·채점 또는 막히면 힌트로. 복습도 이 흐름에 들어 있어요 */
   h+=`<div class="sec"><div class="sec-h">① 도전</div>`;
-  if(!s.d){
-    if(!REC.seen[p.id]) h+= `<div class="muted" style="margin-bottom:8px">✏ 원하는 사건에 <b>밑줄</b>을 치고, 그 <b>결과를 하나</b> 적은 뒤 끝까지 풀어 보세요.</div>
+  if(!s.d && hasAnsIn(p)) h+=ansSection(p);
+  else if(!s.d){
+    if(!REC.seen[p.id]) h+= `${guideLine()}
         <div class="btns"><button class="acc" onclick="seeAns('${p.id}')">다 풀었어요 → 정답 확인</button> <button class="ghost" onclick="stuckFirst('${p.id}')">막혔어요 → 힌트로</button></div>`;
     else h+=`<div class="ansline">정답: ${p.ans}</div><div class="muted" style="margin-bottom:8px">내 답과 비교해서 하나를 골라요. 솔직하게!</div>
       <div class="marks">${['o','t','x'].map(k=>`<button class="${k}" onclick="setDiag('${p.id}','${k}')"><b>${MK[k]}</b><span>${MKW[k]}</span></button>`).join('')}</div>`;
   } else {
+    const A=(REC.ans||{})[p.id];
+    if(A&&!A.gave) h+=`<div class="muted" style="margin-bottom:4px">내 답: <b>${esc(ansShow(p,A))}</b> ${A.ok?'⭕':'❌'}</div>`;
     h+=`<span class="mk ${s.d}">${MK[s.d]}</span> <b>${MKW[s.d]}</b> <span class="muted">· 정답 ${p.ans}</span>
       ${!s.lv&&!s.sv&&!(s.tr.open)?` <button class="ghost mini" onclick="setDiag('${p.id}',null)">다시 고르기</button>`:''}`;
   }
@@ -662,6 +670,46 @@ function viewPre(){ const R=UI.PR; if(!R||!PRE[R.k]) return viewList(); const D=
   else h+=`<div class="hdone" style="${R.right?'':'background:#fff6d6;border-color:#e8c547;color:var(--ink)'}">${R.right?'✅ 맞았어요!':'💡 정답을 볼게요. 종이에 따라 써 봐요.'}<div style="font-weight:500;margin-top:4px">${q.sol}</div></div>
     <div class="next"><button class="acc" onclick="preGo()">${R.qi<2?'다음 문제 ▶':'결과 보기 ▶'}</button></div>`;
   return h+`</div>`; }
+/* ---------- ① 도전: 답을 한 번 입력 → 자동 채점 → 과정 스스로 채점 ----------
+   문제에 inp:[{l,u}](채점 값 val / vals) 또는 pick:{ch,a:[...]}(여러 개 고르기)가 있으면 이 흐름.
+   wrong:[{v:[...], why}] 아는 오답이면 까닭 한 줄 · rubric:[...] 서술형 과정 기준표 */
+function hasAnsIn(p){ return !!(p.inp||p.pick); }
+function guideLine(){ return Object.keys(REC.seen||{}).length<3 ? `<div class="muted" style="margin-bottom:8px">✏ 공책에 <b>✔ 되는 결과 하나</b>, <b>✘ 안 되는 결과 하나</b>를 적고 끝까지 풀어 보세요.</div>` : ''; }
+function ansTargets(p){ return p.vals || [p.val]; }
+function ansShow(p,A){ return p.pick? (A.v||[]).join(', ')||'(안 고름)' : (A.v||[]).map((v,j)=>`${(p.inp[j]||{}).l&&p.inp.length>1?p.inp[j].l+' ':''}${v}`).join(', '); }
+function ansInputHTML(p){
+  if(p.pick) return `<div class="hopts pickans" data-multi="1">${p.pick.ch.map((o,k)=>`<button type="button" class="hopt" onclick="this.classList.toggle('sel')">${o}</button>`).join('')}</div><div class="muted" style="font-size:var(--fs-14);margin-top:4px">맞는 것을 <b>모두</b> 눌러 골라요.</div>`;
+  return `<div class="numin" style="flex-wrap:wrap">${p.inp.map(c=>`${c.l?`<span class="sfx">${c.l}</span>`:''}${mfHTML('ans-in','','',null,110)}<span class="sfx">${c.u||''}</span>`).join('')}</div><div class="muted" style="font-size:var(--fs-14);margin-top:4px">칸을 누르면 나오는 키보드의 <b>분수</b> 버튼으로 분자·분모를 따로 적어요. 4/20, 0.2, 1/5처럼 값이 같으면 모두 맞아요.</div>`; }
+function ansSection(p){
+  const A=(REC.ans||{})[p.id];
+  if(!A) return `${guideLine()}<div class="muted" style="margin-bottom:6px">공책에 끝까지 풀었으면 <b>답을 한 번</b> 적어요.</div>${ansInputHTML(p)}
+    <div class="btns" style="margin-top:10px"><button class="acc" onclick="submitAns('${p.id}')">제출 (한 번만)</button> <button class="ghost" onclick="stuckFirst('${p.id}')">막혔어요 → 힌트로</button></div>`;
+  let h = A.ok? `<div class="verdict r">⭕ 맞아요!${A.red?' 그런데 <b>약분</b>하면 어떻게 될까요? 공책에 기약분수로 고쳐 써요.':''}</div>`
+              : `<div class="verdict w">❌ 아쉬워요</div>${A.why?`<div class="over">🔎 ${A.why}</div>`:''}`;
+  h+=`<div class="muted" style="font-weight:700;margin-bottom:8px">내 답: ${esc(ansShow(p,A))} · 정답: ${p.ans}</div>`;
+  if(A.ok){
+    h+=`<div class="hcard sol"><div class="hl">풀이와 내 과정 비교하기</div>${p.sol}</div>`;
+    if(p.rubric) return h+`<div style="font-weight:900;margin:12px 0 6px">✅ 내 풀이 과정에 있는 것을 모두 체크해요</div><div class="rubric">${p.rubric.map((r,k)=>`<label><input type="checkbox" class="rb"> ${r}</label>`).join('')}</div><div class="next"><button class="acc" onclick="rubricDone('${p.id}')">다 체크했어요</button></div>`;
+    return h+`<div class="muted" style="margin-bottom:8px">풀이와 내 <b>과정</b>을 비교해서 골라요.</div><div class="marks"><button class="o" onclick="setDiag('${p.id}','o')"><b>${MK.o}</b><span>과정까지 맞았어요</span></button><button class="t" onclick="setDiag('${p.id}','t')"><b>${MK.t}</b><span>답은 맞았지만 과정이 헷갈렸어요</span></button></div>`;
+  }
+  return h+`<div class="muted" style="margin-bottom:8px">어디서 달라졌을까요? 하나를 골라요. 다음 단계에서 힌트로 다시 풀어요.</div><div class="marks"><button class="t" onclick="setDiag('${p.id}','t')"><b>${MK.t}</b><span>방법은 맞았는데 계산·옮겨 적기에서 실수했어요</span></button><button class="x" onclick="setDiag('${p.id}','x')"><b>${MK.x}</b><span>방법부터 막혔어요</span></button></div>`; }
+function gcdN(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; }
+function submitAns(pid){ const p=PBY[pid]; if(MIRROR||!p||(REC.ans||{})[pid]) return;
+  let v, ok, red=false, why='';
+  if(p.pick){ const sel=[...document.querySelectorAll('#view .pickans .hopt')].map((b,k)=>b.classList.contains('sel')?k:-1).filter(k=>k>=0);
+    if(!sel.length){ toast('하나 이상 골라 주세요'); return; }
+    v=sel.map(k=>p.pick.ch[k]); ok=sel.join()===p.pick.a.slice().sort((a,b)=>a-b).join();
+    const w=(p.wrong||[]).find(w=>(w.v||[]).join()===v.join()); if(!ok&&w) why=w.why; }
+  else { v=[...document.querySelectorAll('#view .ans-in')].map(x=>fieldVal(x).slice(0,30));
+    if(v.some(x=>!x)){ toast('빈칸을 모두 채워 주세요'); return; }
+    const xs=v.map(parseNum); if(xs.some(x=>x==null)){ toast('수로 적어 주세요. 예: 7, 0.94, 분수 버튼으로 1/9'); return; }
+    const T=ansTargets(p); ok=xs.every((x,j)=>T[j]!=null&&Math.abs(x-T[j])<1e-9);
+    red= ok && v.some(s=>{ const m=String(s).replace(/[()]/g,'').match(/^(-?\d+)\/(\d+)$/); return m&&gcdN(+m[1],+m[2])>1; });
+    const w=(p.wrong||[]).find(w=>(w.v||[]).length===xs.length&&w.v.every((s,j)=>{ const y=parseNum(s); return y!=null&&Math.abs(y-xs[j])<1e-9; })); if(!ok&&w) why=w.why; }
+  REC.seen[pid]=true; REC.ans=Object.assign({},REC.ans,{[pid]:{v,ok,red,why}}); saveRec(); send({t:'ans',pid,ok}); render(); reveal('.verdict'); }
+function rubricDone(pid){ const p=PBY[pid], bs=[...document.querySelectorAll('#view .rubric .rb')].map(b=>b.checked);
+  const n=bs.filter(Boolean).length; REC.ans[pid]=Object.assign({},REC.ans[pid],{rub:bs}); setDiag(pid, n===bs.length?'o':'t');
+  toast(n===bs.length?'과정까지 모두 갖췄어요!':`빠진 ${bs.length-n}가지를 공책에 채워 써요`); }
 function stuckFirst(pid){ REC.seen[pid]=true; REC.diag[pid]='t'; saveRec(); send({t:'diag',pid,v:'t'}); render(); reveal('.errpick'); }
 function seeAns(pid){ REC.seen[pid]=true; saveRec(); send({t:'seen',pid}); render(); reveal('.marks'); }
 function setDiag(pid,k){ if(k) REC.diag[pid]=k; else delete REC.diag[pid]; saveRec(); send({t:'diag',pid,v:k||null}); render(); }
@@ -692,24 +740,27 @@ function hintOk(pid,i){ const a=hintAns(pid,i); return !!(a&&a.ok); }
 /* 정답을 보여 주기 전 기회: 숫자 칸은 2번, 보기 고르기만 있는 질문은 1번 (찍어서 맞히지 못하게) */
 function tryLim(ck){ return ck&&ck.every(c=>c.ch)?1:2; }
 function hintGate(pid,i){ const p=PBY[pid], ck=ckOf(p,i); if(!ck) return false; const a=hintAns(pid,i)||{}; return !a.ok&&!a.gave&&(a.n||0)<tryLim(ck); }
-function ckVal(c){ if(c.ch) return c.ch[c.a]; if(Number.isInteger(c.a)) return c.a; const f=String(fmtAns(c.a)).split('/'); return f.length===2? ULIB.FR(f[0],f[1]) : f[0]; }
+function ckVal(c){ if(c.ch) return ckLabel(c); if(Number.isInteger(c.a)) return c.a; const f=String(fmtAns(c.a)).split('/'); return f.length===2? ULIB.FR(f[0],f[1]) : f[0]; }
 function ckUnit(c){ return /^[°π]/.test(c.u||'')||!c.u?(c.u||''):' '+c.u; }
 function hintCheckHTML(p,i,active){
   const ck=ckOf(p,i); if(!ck) return '';
   const a=hintAns(p.id,i);
-  if(a&&a.ok) return `<div class="hdone">✅ 맞았어요: ${ck.map((c,j)=>`${c.l} ${c.ch?c.ch[c.a]:Number.isInteger(c.a)?c.a:esc(String((a.v||[])[j]??c.a))}${ckUnit(c)}`).join(', ')}</div>`;
+  if(a&&a.ok) return `<div class="hdone">✅ 맞았어요: ${ck.map((c,j)=>`${c.l} ${c.ch?ckLabel(c):Number.isInteger(c.a)?c.a:esc(String((a.v||[])[j]??c.a))}${ckUnit(c)}`).join(', ')}</div>`;
   const ansTxt=()=>ck.map(c=>`${c.l} <b>${ckVal(c)}</b>${ckUnit(c)}`).join(', ');
   if(a&&!a.gave&&(a.n||0)>=tryLim(ck)) return `<div class="hdone" style="background:#fff6d6;border-color:#e8c547;color:var(--ink)">💡 ${tryLim(ck)>1?'두 번 ':''}틀렸어요. 정답: ${ansTxt()} → 종이에 옮겨 쓰고, 힌트를 다시 읽으며 왜 그런지 생각해 봐요.</div>`;
   if(a&&a.gave) return `<div class="hdone" style="background:#f3f0ea;border-color:#cdbfa6;color:var(--ink)">🏳 포기했어요. 정답: ${ansTxt()} → 종이에 옮겨 쓰고, 왜 그런지 힌트를 다시 읽어 봐요.</div>`;
   if(!active) return '';
   const last=a&&Array.isArray(a.v)?a.v:[];
-  return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<div class="chl"><span>${c.l}</span><div class="hopts"><input type="hidden" class="hin" value="">${c.ch.map((o,k)=>`<button type="button" class="hopt" onclick="pickHint(this,${k})">${o}</button>`).join('')}</div></div>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
+  return `<div class="hchk" data-pid="${p.id}" data-i="${i}">${ck.map((c,j)=>c.ch?`<div class="chl"><span>${c.l}${c.multi?' <span class="muted" style="font-weight:400">(맞는 것을 모두)</span>':''}</span><div class="hopts" ${c.multi?'data-multi="1"':''}><input type="hidden" class="hin" value="">${c.ch.map((o,k)=>`<button type="button" class="hopt" onclick="pickHint(this,${k})">${o}</button>`).join('')}</div></div>`:`<label>${c.l} ${mfHTML('hin',String(last[j]??''),c.ph,`checkHint('${p.id}',${i})`)} ${c.u}</label>`).join('')}
     <button class="acc" onclick="checkHint('${p.id}',${i})">답 확인</button><button class="ghost" onclick="giveUpHint('${p.id}',${i})">🏳 포기</button>
     <div class="hm" id="hm">${a&&a.n?`아직 아니에요 (${a.n}번 시도). 힌트를 다시 읽고 종이에 써 보세요.`:(tryLim(ck)>1?'답을 적고 확인을 누르세요. 맞히면 다음 힌트를 바로 볼 수 있어요.':'잘 생각해서 하나만 골라요. 기회는 한 번이에요.')}</div></div>`;
 }
 /* 힌트 질문 보기: 눌러서 고르고(다시 누르면 바꾸기) → 답 확인 */
-function pickHint(b,k){ const g=b.parentNode, inp=g.querySelector('.hin'); inp.value=String(k); g.classList.remove('bad','good');
-  g.querySelectorAll('.hopt').forEach((x,j)=>x.classList.toggle('sel',j===k)); }
+function pickHint(b,k){ const g=b.parentNode, inp=g.querySelector('.hin'), multi=!!g.dataset.multi; g.classList.remove('bad','good');
+  if(multi) b.classList.toggle('sel'); else g.querySelectorAll('.hopt').forEach((x,j)=>x.classList.toggle('sel',j===k));
+  inp.value=[...g.querySelectorAll('.hopt')].map((x,j)=>x.classList.contains('sel')?j:-1).filter(j=>j>=0).join(','); }
+function ckMultiEq(raw,a){ return String(raw).split(',').filter(x=>x!=='').map(Number).sort((x,y)=>x-y).join()===a.slice().sort((x,y)=>x-y).join(); }
+function ckLabel(c){ return c.multi? c.a.map(k=>c.ch[k]).join(', ') : c.ch[c.a]; }
 function esc(v){ return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function hintNum(v){ return parseNum(String(v).replace(/파이|pi/gi,'')); }
 function checkHint(pid,i){
@@ -717,8 +768,8 @@ function checkHint(pid,i){
   const p=PBY[pid], ck=ckOf(p,i), box=document.querySelector(`#view .hchk[data-pid="${pid}"][data-i="${i}"]`); if(!ck||!box) return;
   const ins=[...box.querySelectorAll('.hin')], raw=ins.map(x=>fieldVal(x).slice(0,20));
   if(raw.some(v=>v==='')){ toast('빈칸을 모두 채워 주세요'); return; }
-  const oks=ck.map((c,j)=>{ if(c.ch) return +raw[j]===c.a; const x=hintNum(raw[j]); return x!=null&&Math.abs(x-c.a)<1e-6; });
-  const vs=ck.map((c,j)=>c.ch?String(c.ch[+raw[j]]||'').replace(/<[^>]+>/g,''):raw[j]);
+  const oks=ck.map((c,j)=>{ if(c.multi) return ckMultiEq(raw[j],c.a); if(c.ch) return +raw[j]===c.a; const x=hintNum(raw[j]); return x!=null&&Math.abs(x-c.a)<1e-6; });
+  const vs=ck.map((c,j)=>c.multi?raw[j].split(',').map(k=>String(c.ch[+k]||'').replace(/<[^>]+>/g,'')).join(' · '):c.ch?String(c.ch[+raw[j]]||'').replace(/<[^>]+>/g,''):raw[j]);
   const prev=hintAns(pid,i)||{}, ok=oks.every(Boolean);
   const h=Object.assign({},REC.hint[pid]); h.ha=Object.assign({},h.ha); h.ha['h'+(i+1)]={v:vs, ok, n:(prev.n||0)+1};
   if(ok) h.t=0;                      // 기다림 끝
@@ -1165,6 +1216,7 @@ function mergeRec(a,b){
   b=b||{};
   for(const k in (b.diag||{})) if(!r.diag[k]) r.diag[k]=b.diag[k];
   for(const k in (b.seen||{})) r.seen[k]=true;
+  for(const k in (b.ans||{})) if(!(r.ans||{})[k]) r.ans=Object.assign({},r.ans,{[k]:b.ans[k]});
   for(const k in (b.hint||{})){ const x=r.hint[k]||{}, y=b.hint[k]||{}; r.hint[k]={lv:Math.max(x.lv||0,y.lv||0), sol:!!(x.sol||y.sol), t:x.t||0};
     const ha=Object.assign({},y.ha,x.ha); for(const q in ha){ const xa=(x.ha||{})[q], ya=(y.ha||{})[q]; if(xa&&ya) ha[q]=(ya.ok&&!xa.ok)||(ya.ok===xa.ok&&(ya.n||0)>(xa.n||0))?ya:xa; } if(Object.keys(ha).length) r.hint[k].ha=ha; }
   for(const k in (b.solved||{})) if(!r.solved[k]) r.solved[k]=b.solved[k];

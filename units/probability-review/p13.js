@@ -9,6 +9,7 @@ problem:
  { id:'p13', no:'13', lv:3, group:'calc', title:'[사고력] 두 주머니의 카드', val:null, review:false,
    text:`두 주머니 A, B에 자연수가 하나씩 적힌 카드들이 각각 들어 있다. 주머니 A, B에서 임의로 한 장씩 뽑은 카드에 적힌 수를 각각 <i class="mv">a</i>, <i class="mv">b</i>라고 할 때, <i class="mv">a</i>가 홀수일 확률은 ${F(3,7)}, <i class="mv">b</i>가 짝수일 확률은 ${F(2,3)}라고 한다. 다음 물음에 답하시오.<br>⑴ <i class="mv">a</i> + <i class="mv">b</i>가 짝수일 확률을 구하시오.<br>⑵ <i class="mv">ab</i>가 짝수일 확률을 구하시오.`,
    fig:null, ans:`⑴ ${F(11,21)} &nbsp; ⑵ ${F(6,7)}`, vals:[11/21, 6/7],
+   inp:[{l:'⑴',u:''},{l:'⑵',u:''}], wrong:[{v:['1/7','6/7'], why:'⑴에서 둘 다 홀수인 경우만 셌어요. 둘 다 짝수인 경우도 a + b가 짝수예요.'}, {v:['8/21','6/7'], why:'⑴에서 둘 다 짝수인 경우만 셌어요. 둘 다 홀수인 경우도 a + b가 짝수예요.'}, {v:['11/21','1/7'], why:'⑵에 ab가 홀수일 확률(반대 사건)을 그대로 적었어요. 1에서 빼야 해요.'}],
    hints:[
      `✔ 원하는 결과 하나를 적어 봐요. (예: <i class="mv">a</i> 홀수, <i class="mv">b</i> 홀수) 먼저 반대쪽 확률을 구해요. <i class="mv">a</i>가 짝수일 확률과 <i class="mv">b</i>가 홀수일 확률은?`,
      `⑴ 아래 표의 네 칸 중 <i class="mv">a</i> + <i class="mv">b</i>가 짝수인 칸은 어디일까요? <i class="mv">a</i>와 <i class="mv">b</i>는 서로 영향을 주지 않으니 칸마다 두 확률을 곱해 적어요. (네 칸의 합은 1이 돼요)<table class="ftab" style="margin-top:6px"><tr><th></th><th><i class="mv">b</i> 홀수<br>□</th><th><i class="mv">b</i> 짝수<br>${F(2,3)}</th></tr><tr><th><i class="mv">a</i> 홀수<br>${F(3,7)}</th><td>곱 = ?</td><td>곱 = ?</td></tr><tr><th><i class="mv">a</i> 짝수<br>□</th><td>곱 = ?</td><td>곱 = ?</td></tr></table>⑵ <i class="mv">ab</i>가 짝수인 칸이 많다면, 반대 사건(<i class="mv">ab</i>가 홀수)을 구하는 게 더 쉬울까요?`,
