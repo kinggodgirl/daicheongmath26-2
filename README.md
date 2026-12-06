@@ -8,6 +8,8 @@
 - 학생용: `https://kinggodgirl.github.io/daicheongmath26-2/` (교사 화면의 [학생 주소 복사]를 쓰면 수업 코드가 자동으로 들어갑니다)
 - 교사용: `https://kinggodgirl.github.io/daicheongmath26-2/teacher.html`
 - 학생 화면 미리보기(연결 없이): `.../?demo=1` (단원 지정: `?demo=1&u=단원id`)
+  - 시연 화면 오른쪽 아래 **📍** 버튼: 지금 화면·문제·힌트 칸·확인 문제 id를 복사해요. 고칠 점을 한 줄 덧붙여 Claude에게 붙여 주면 단원 파일의 그 자리를 바로 찾아요.
+  - 바로 가기: 주소 끝에 `&go=p7`(7번 문제) · `&go=bt.K4`(기초 유형) · `&go=pre.FRAC`(선수지식) · `&go=bas`(기초 연습 목록)
 - 교사용 주소에 `?u=단원id`를 붙이면 그 단원으로 열립니다. 교사 화면 위쪽 단원 고르기로도 바꿀 수 있어요(단원이 2개 이상일 때 보임).
 - GitHub Pages 켜기(처음 한 번): 저장소 Settings → Pages → Branch `main` / `(root)` → Save
 
