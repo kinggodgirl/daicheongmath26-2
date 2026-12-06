@@ -20,13 +20,35 @@ const FIG = {
     const col=(x,title,items,fill)=>box(x,14,190,62+items.length*36,fill)+tx(x+95,42,title,22,{})+`<line x1="${x+16}" y1="62" x2="${x+174}" y2="62" stroke="#111" stroke-width="1.2"/>`+items.map((s,i)=>tx(x+95,88+i*36,s,19)).join('');
     return svg(420, 92+Math.max(a.length,b.length)*36, col(10,'한식',a,'#fbfbf4')+col(220,'분식',b,'#fbfbf4'));
   },
-  /* 2. 지점 A → B 길 a가지, B → C 길 b가지 */
+  /* 2. 지점 A → B 길 a가지, B → C 길 b가지 (교과서처럼 놀이 기구 그림 + 굵은 흙길) */
   route(a,b,names=['서커스 공연장','회전목마','대관람차']){
-    const P=[[60,90],[220,90],[380,90]]; let s='';
-    const paths=(p,q,n)=>{ let r=''; for(let i=0;i<n;i++){ const off=(i-(n-1)/2)*34; r+=`<path d="M ${p[0]+14} ${p[1]} Q ${(p[0]+q[0])/2} ${p[1]+off*1.6} ${q[0]-14} ${q[1]}" fill="none" stroke="#111" stroke-width="1.8"/>`; } return r; };
-    s+=paths(P[0],P[1],a)+paths(P[1],P[2],b);
-    P.forEach((p,i)=>{ s+=dot(p,7)+tx(p[0],p[1]+(i===1?-48:48),names[i],17); });
-    return svg(440,180,s);
+    const X=[85,290,495], Y=128; let s='';
+    const road=(x1,x2,n)=>{ let o='',f=''; for(let i=0;i<n;i++){ const off=n===1?0:(i-(n-1)/2)*(70/(n-1)) ;
+        const d=`M ${x1} ${Y} C ${x1+60} ${Y+off*1.5}, ${x2-60} ${Y+off*1.5}, ${x2} ${Y}`;
+        o+=`<path d="${d}" fill="none" stroke="#c98f2e" stroke-width="15" stroke-linecap="round"/>`; f+=`<path d="${d}" fill="none" stroke="#efc66f" stroke-width="10" stroke-linecap="round"/>`; }
+      return o+f; };
+    s+=road(X[0],X[1],a)+road(X[1],X[2],b);
+    const flag=(x,y,c)=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y-26}" stroke="#555" stroke-width="2.5"/><path d="M ${x} ${y-26} L ${x+18} ${y-20} L ${x} ${y-14} Z" fill="${c}"/>`;
+    const tent=x=>{ let r=`<circle cx="${x-46}" cy="${Y-28}" r="20" fill="#3f8f3a"/><circle cx="${x-36}" cy="${Y-46}" r="16" fill="#4fa547"/><circle cx="${x+46}" cy="${Y-28}" r="20" fill="#3f8f3a"/><circle cx="${x+40}" cy="${Y-46}" r="16" fill="#4fa547"/>`;
+      r+=`<ellipse cx="${x}" cy="${Y+4}" rx="62" ry="14" fill="#f7b9b4"/>`;
+      for(let i=0;i<6;i++){ const x0=x-42+i*14; r+=`<rect x="${x0}" y="${Y-36}" width="14" height="38" fill="${i%2?'#fff':'#d9534f'}"/>`; }
+      for(let i=0;i<6;i++){ const x0=x-42+i*14; r+=`<path d="M ${x} ${Y-84} L ${x0} ${Y-36} L ${x0+14} ${Y-36} Z" fill="${i%2?'#fff':'#d9534f'}"/>`; }
+      r+=`<path d="M ${x-11} ${Y+2} L ${x} ${Y-24} L ${x+11} ${Y+2} Z" fill="#a33"/>`+flag(x,Y-84,'#f2b632'); return r; };
+    const carousel=x=>{ let r=`<ellipse cx="${x}" cy="${Y+6}" rx="66" ry="16" fill="#9ec5f8"/><rect x="${x-52}" y="${Y-6}" width="104" height="12" rx="3" fill="#b8741a"/>`;
+      for(const dx of [-40,-14,14,40]) r+=`<line x1="${x+dx}" y1="${Y-6}" x2="${x+dx}" y2="${Y-62}" stroke="#555" stroke-width="2.5"/>`;
+      for(const [dx,dy] of [[-30,-28],[0,-20],[30,-30]]) r+=`<ellipse cx="${x+dx}" cy="${Y+dy}" rx="11" ry="6" fill="#f0a3a8"/><circle cx="${x+dx+10}" cy="${Y+dy-6}" r="4.5" fill="#f0a3a8"/>`;
+      r+=`<rect x="${x-58}" y="${Y-70}" width="116" height="10" rx="3" fill="#f2c94c"/>`;
+      for(let i=0;i<8;i++){ const x0=x-58+i*14.5; r+=`<path d="M ${x} ${Y-104} L ${x0} ${Y-70} L ${x0+14.5} ${Y-70} Z" fill="${i%2?'#fff':'#d9534f'}"/>`; }
+      r+=flag(x,Y-104,'#d9534f'); return r; };
+    const wheel=x=>{ const cx=x, cy=Y-58, R=46; let r=`<ellipse cx="${x}" cy="${Y+6}" rx="56" ry="15" fill="#bfe7a0"/><line x1="${cx}" y1="${cy}" x2="${x-22}" y2="${Y}" stroke="#555" stroke-width="4"/><line x1="${cx}" y1="${cy}" x2="${x+22}" y2="${Y}" stroke="#555" stroke-width="4"/><rect x="${x-28}" y="${Y-2}" width="56" height="7" fill="#444"/>`;
+      r+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#d9534f" stroke-width="3.5"/>`;
+      for(let i=0;i<8;i++){ const t=i*Math.PI/4, gx=cx+R*Math.cos(t), gy=cy+R*Math.sin(t);
+        r+=`<line x1="${cx}" y1="${cy}" x2="${gx}" y2="${gy}" stroke="#d9534f" stroke-width="2"/><circle cx="${gx}" cy="${gy}" r="8.5" fill="${i%2?'#f2c94c':'#5bb6d6'}" stroke="#777" stroke-width="1"/>`; }
+      r+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#f2c94c" stroke="#b8741a" stroke-width="1.5"/>`; return r; };
+    const plain=x=>`<ellipse cx="${x}" cy="${Y+4}" rx="40" ry="12" fill="#e6e1d6"/>`+dot([x,Y],8);
+    const ICON={'서커스 공연장':tent,'회전목마':carousel,'대관람차':wheel};
+    names.forEach((n,i)=>{ s+=(ICON[n]||plain)(X[i]); s+=tx(X[i],Y+52,n,22); });
+    return svg(580,196,s);
   },
   /* 4. 징검다리: 돌 n개 */
   stones(n){
