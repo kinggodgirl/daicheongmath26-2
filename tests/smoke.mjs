@@ -44,6 +44,13 @@ for(const u of unitList()) for(const [w,h] of [[360,740],[1024,768]]){
     const a=nextProb(), b=nextProb(p); if(keep===undefined) delete REC.diag[p.id]; else REC.diag[p.id]=keep; render();
     return [a,b].some(x=>x&&x.id===p.id)? p.id : null; });
   if(again) errs.push(`${again}: 맞힌 문제를 다음 문제로 다시 추천해요`);
+  /* 힌트로 해결한 문제는 ③에서 확인 문제가 주 버튼이고 다음 문제 버튼이 없어야 해요 (T37) */
+  const twinMain = await pg.evaluate(()=>{ const p=P.find(q=>TOF[q.id]); if(!p) return null; const keep={d:REC.diag[p.id],v:REC.solved[p.id]};
+    REC.diag[p.id]='t'; REC.solved[p.id]={lv:1,cause:'x'}; go('prob',p.id);
+    const acc=[...document.querySelectorAll('#view .next button.acc')].map(b=>b.textContent), bad=!acc.some(t=>t.includes('확인 문제'))||acc.some(t=>t.includes('다음 문제'));
+    REC.diag[p.id]=keep.d; if(keep.d===undefined) delete REC.diag[p.id]; REC.solved[p.id]=keep.v; if(keep.v===undefined) delete REC.solved[p.id]; render();
+    return bad? p.id : null; });
+  if(twinMain) errs.push(`${twinMain}: 힌트로 해결한 뒤 확인 문제가 주 버튼이 아니에요`);
   await pg.evaluate(()=>go('bas')); await pg.waitForTimeout(60);
   for(const k of await pg.evaluate(()=>window.UNIT.basicTypes.map(b=>b.k))){ await pg.evaluate(k=>go('bt',k), k); await pg.waitForTimeout(30); }
   if(shots){ await pg.evaluate(()=>go('list')); await pg.screenshot({path:path.join(shots,`${u.id}-${w}-list.png`), fullPage:true}); }
