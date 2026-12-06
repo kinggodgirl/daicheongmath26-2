@@ -13,6 +13,7 @@ export default function(){
         let bad=false; for(const s of (it.steps||[])){
           if(s.kind==='num' && !Number.isFinite(s.ans)){ E(`단계 "${plain(s.q)}" 답이 수가 아님`); bad=true; }
           if(s.kind==='mc' && (!(s.ok>=0&&s.ok<s.choices.length) || new Set(s.choices).size!==s.choices.length)){ E(`단계 "${plain(s.q)}" 보기 오류`); bad=true; } }
+        if(it.mid && !(Array.isArray(it.mid) && it.mid.every(i=>Number.isInteger(i)&&i>=0&&i<(it.steps||[]).length))){ E('mid(🌿 익히기 단계 번호)가 steps 밖'); bad=true; }
         if(bad) break;
         if(/NaN|undefined|Infinity/.test(it.text+it.exp)){ E('글에 NaN/undefined'); break; }
       }

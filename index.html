@@ -23,8 +23,8 @@ try{ MathfieldElement.soundsDirectory=null; mathVirtualKeyboard.layouts=[{label:
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="units/list.js?v=20261206.26"></script>
-<script src="points.js?v=20261206.26"></script>
+<script src="units/list.js?v=20261206.27"></script>
+<script src="points.js?v=20261206.27"></script>
 <style>
 .wrap{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 /* 첫 화면 */
@@ -356,7 +356,7 @@ body:not(.focus) .pinbtn{bottom:16px}
 <div class="celeb" id="celeb"><div class="cbox"><div class="clot" id="clot"></div><div class="cb"></div><div class="cs"></div></div><div class="conf"></div></div>
 
 <script>
-const APP_VER=20261206.26;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
+const APP_VER=20261206.27;            // teacher.html 과 같은 값이어야 함 (고칠 때마다 올리기)
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 화면을 새로고침해 보고, 그래도 안 되면 선생님께 알려 주세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, BT=U.basicTypes, BG=U.basicGen, BV=U.basicVideo||{};
 /* 막힌 이유: 문제마다 따로(p.causes) + '잘 모르겠어요'. 없으면 단원 공통 CAUSES */
@@ -1006,9 +1006,10 @@ function viewBas(){
 function hasStep0(steps){ return steps.some(x=>x.kind==='mark'||x.kind==='label'); }
 function newBasic(){
   const it=BG[UI.bt](); if(it.s0) it.steps=[it.s0,...it.steps.slice(1)];
-  const st=bstat(UI.bt), staged=hasStep0(it.steps), stage=staged?(st.stage||'learn'):'learn', full=it.steps.slice();
+  /* 🌱🌿🌳 단계: 형광펜 첫 단계가 있는 유형, 또는 문제에 mid(🌿에서 남길 단계 번호)가 있는 유형 (T45) */
+  const st=bstat(UI.bt), staged=hasStep0(it.steps)||Array.isArray(it.mid), stage=staged?(st.stage||'learn'):'learn', full=it.steps.slice();
   const S={it, mk:{}, lb:{}, tool:'want', tok:[], markMsg:'', mode:it.steps.length?'steps':'direct', si:0, tries:0, wrong:false, ws:0, done:false, msg:'', picked:null, rev:{}, stepVals:{}, stage, staged, full:staged?full:null};
-  if(staged&&stage==='practice'){ it.steps=[Object.assign({},full[0],{nocheck:true})]; S.after='direct'; }
+  if(staged&&stage==='practice'){ it.steps= it.mid? it.mid.map(i=>full[i]).filter(Boolean) : [Object.assign({},full[0],{nocheck:true})]; S.after='direct'; if(!it.steps.length) S.mode='direct'; }
   if(staged&&stage==='free'){ it.steps=[]; S.mode='direct'; S.free=true; }
   UI.BS=S;
 }
@@ -1032,6 +1033,7 @@ function celebrate(big,sub){ const o=$('celeb'); if(!o) return; o.querySelector(
   const L=$('clot'); try{ if(celebrate.a) celebrate.a.destroy(); celebrate.a=null; L.innerHTML='';
     if(window.lottie&&window.ANIM_STAR){ celebrate.a=lottie.loadAnimation({container:L,renderer:'svg',loop:false,autoplay:true,animationData:ANIM_STAR}); o.classList.add('lot'); } else o.classList.remove('lot'); }catch(e){ o.classList.remove('lot'); }
   celebrate.t=setTimeout(()=>{ o.classList.remove('on'); if(celebrate.a){ celebrate.a.destroy(); celebrate.a=null; } },3200); }
+const STAGE_TXT_MID={learn:'배우기 · 단계마다 확인해요', practice:'익히기 · 핵심 질문만 답하고 바로 풀어요', free:'스스로 · 바로 답을 적어요'};
 const STAGE_TXT={learn:'배우기 · 단계마다 확인해요', practice:'익히기 · 구할 것·아는 것만 표시하고 바로 풀어요', free:'스스로 · 안내 없이 풀어요'};
 function streakHTML(st){ const n=Math.min(st.streak,3); return `<span class="streak">연속 정답 ${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}${st.star?' <span class="stars">⭐</span>':''}</span>`; }
 function choiceBtns(chs,onPick,state){ // state: {done, ok, picked, wide, also}
@@ -1040,13 +1042,13 @@ function choiceBtns(chs,onPick,state){ // state: {done, ok, picked, wide, also}
 }
 function viewBT(){
   const b=BBY[UI.bt], S=UI.BS, it=S.it, st=bstat(UI.bt);
-  let h=`<div class="phead"><span class="tt" style="font-size:20px;color:var(--ink)">🧱 ${b.name}</span>${S.staged?`<span class="stg ${S.stage}">${STAGE_B[stageRank(S.stage)][1]} ${STAGE_TXT[S.stage]}</span>`:''}${streakHTML(st)}${BV[UI.bt]?`<button class="ghost mini" onclick="goVid('${UI.bt}')">📺 영상</button>`:''}<button class="ghost mini" onclick="go('bas')">← 유형 고르기</button></div>`+dayBar(true);
+  let h=`<div class="phead"><span class="tt" style="font-size:20px;color:var(--ink)">🧱 ${b.name}</span>${S.staged?`<span class="stg ${S.stage}">${STAGE_B[stageRank(S.stage)][1]} ${(S.it.mid?STAGE_TXT_MID:STAGE_TXT)[S.stage]}</span>`:''}${streakHTML(st)}${BV[UI.bt]?`<button class="ghost mini" onclick="goVid('${UI.bt}')">📺 영상</button>`:''}<button class="ghost mini" onclick="go('bas')">← 유형 고르기</button></div>`+dayBar(true);
   if(BV[UI.bt]&&!vidStat(UI.bt)&&!st.n) h+=`<div class="cheer vidsug">📺 처음 푸는 유형이에요. <b>개념 영상</b>(1분 남짓)을 먼저 보면 훨씬 쉬워요. <button class="acc" onclick="goVid('${UI.bt}')">영상 먼저 보기</button></div>`;
   h+=`<div class="card"><div style="text-align:right;margin:-6px 0 4px"><button class="say" style="width:auto;border-radius:14px;padding:2px 10px" onclick="sayText(UI.BS.it.text.replace(/<[^>]+>/g,' '))">🔊 읽어 주기</button></div><div class="pbox ${it.fig?'':'nofig'}"><div class="ptext ${markActive()?'marking':''}">${markText(it.text)}</div>${it.fig?`<div class="figw">${it.fig}</div>`:''}</div>`;
   if(it.kind==='mc'){
     h+=choiceBtns(it.choices,'basPickMC',{done:S.done,ok:it.ok,picked:S.picked,wide:it.wide,also:it.also});
   } else if(S.mode==='direct'){
-    if(S.free&&!S.done){ const x=S.full[0]; h+=`<div style="margin-top:10px"><button class="ghost mini" onclick="UI.BS.penOn=!UI.BS.penOn;render()">${S.penOn?'🖍 형광펜 끄기':'🖍 형광펜 켜기'}</button></div>`+(S.penOn?(x.kind==='label'?labelPanel(x,true):markPanel(x,true)):''); }
+    if(S.free&&!S.done&&hasStep0(S.full)){ const x=S.full[0]; h+=`<div style="margin-top:10px"><button class="ghost mini" onclick="UI.BS.penOn=!UI.BS.penOn;render()">${S.penOn?'🖍 형광펜 끄기':'🖍 형광펜 켜기'}</button></div>`+(S.penOn?(x.kind==='label'?labelPanel(x,true):markPanel(x,true)):''); }
     h+= S.done? '' : `<div class="numin">${mfHTML('ans','','','basSubmitNum()',110)}<span class="sfx">${it.suffix}</span><button class="acc" onclick="basSubmitNum()">확인</button></div>`;
     if(S.msg) h+=`<div class="msg ${S.msgOk?'r':'w'}">${S.msg}</div>`;
   } else {
@@ -1148,7 +1150,7 @@ function basSubmitNum(){
   if(parseNum(v)==null){ toast('숫자만 넣어 주세요. 분수는 칸을 누르면 나오는 키보드의 분수 버튼으로 적어요'); try{ inp.focus(); }catch(e){} return; }
   if(S.mode==='direct'){
     if(numEq(v,S.it.ans)){ S.msg=''; basFinish(); }
-    else { S.wrong=true; S.ws=S.ws||-1; if(S.full){ S.it.steps= S.free? S.full.slice() : S.full.slice(1); S.after=null; } if(S.it.steps.length){ S.mode='steps'; S.si=0; S.tries=0; S.msg='아쉬워요. 단계로 나눠서 다시 풀어 봐요.'; } else { basFinish(); } render(); }
+    else { S.wrong=true; S.ws=S.ws||-1; if(S.full){ S.it.steps= S.free||S.it.mid? S.full.slice() : S.full.slice(1); S.after=null; } if(S.it.steps.length){ S.mode='steps'; S.si=0; S.tries=0; S.msg='아쉬워요. 단계로 나눠서 다시 풀어 봐요.'; } else { basFinish(); } render(); }
     return;
   }
   basStep(numEq(v,S.it.steps[S.si].ans));
@@ -1171,7 +1173,7 @@ function basFinish(){
     st.best=Math.max(st.best||0,stageRank(st.stage));
     if(st.stage!==before&&stageRank(st.stage)<stageRank(before)) setTimeout(()=>toast('단계를 따라 다시 차근차근 풀어 봐요. 금방 다시 올라가요!',3500),300); }
   /* 축하: 단계 올라감 > ⭐ > 오늘 목표 */
-  const cel=[]; if(S.staged&&stageRank(st.stage)>stageRank(S.stage)){ const x=STAGE_B[stageRank(st.stage)]; cel.push([`${x[1]} ${x[2]} 단계로 자랐어요!`, st.stage==='practice'?'이제 구할 것·아는 것만 표시하고 바로 풀어요':'이제 안내 없이 혼자 풀어요. 구할 것·아는 것은 스스로 챙겨요']); }
+  const cel=[]; if(S.staged&&stageRank(st.stage)>stageRank(S.stage)){ const x=STAGE_B[stageRank(st.stage)]; cel.push([`${x[1]} ${x[2]} 단계로 자랐어요!`, S.it.mid? (st.stage==='practice'?'이제 핵심 질문만 답하고 바로 풀어요':'이제 바로 답을 적어요. 틀리면 단계가 다시 나와요') : (st.stage==='practice'?'이제 구할 것·아는 것만 표시하고 바로 풀어요':'이제 안내 없이 혼자 풀어요. 구할 것·아는 것은 스스로 챙겨요')]); }
   if(!S.wrong&&st.streak===3) cel.push([hadStar?'⭐ 또 연속 3개!':'⭐ 별을 받았어요!', `${BBY[k].name} 연속 3개 정답`]);
   if(!S.wrong){ const d=todayStr(), x=(REC.basDay&&REC.basDay.d===d)?REC.basDay:{d,ok:0}; x.ok++; REC.basDay=x; const m=DAY_GOAL.find(g=>g.n===x.ok); if(m) cel.push([`${m.e} ${m.t}`, `오늘 기초 문제를 ${x.ok}개 맞혔어요`]); }
   REC.bas[k]=st; saveRec(); send({t:'bas',type:k,ok:!S.wrong,ws:S.ws>0?S.ws:0}); render();
