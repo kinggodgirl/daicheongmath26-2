@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수업 풀이 화면 · 단원 마무리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.2"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.2"></script>
+<script src="units/list.js?v=20261208.3"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.3"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -93,6 +93,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;pad
 .st.model{border:2px solid var(--ok)}.st.model .hd{color:var(--ok)}
 .ml{margin:4px 0 0;padding-left:1.3em}.ml li{margin:6px 0}
 main{padding-bottom:90px}
+.ml li{font-weight:700}
+.wy2{font-family:'Gaegu','Nanum Pen Script',cursive;font-weight:400;color:var(--given);font-size:1.02em;line-height:1.3;margin:0 0 4px}
+.lg{font-size:.7em;color:var(--muted);margin-bottom:2px}.lg .la{color:var(--ink)}.lg .wy2{display:inline;font-size:1.2em}
 </style>
 </head>
 <body>
@@ -125,7 +128,7 @@ function render(){
   const p = P[cur], f = p.fig ? p.fig() : '', t = TWIN[p.id], m = MODEL[p.id];
   $('nums').innerHTML = P.map((q,i)=>`<button class="${i===cur?'on':''}" onclick="openP(${i})">${q.no}</button>`).join('');
   $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
-  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안</div>${m?`<ol class="ml">${m.map(l=>`<li>${l}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final">답: ${p.ans}</div>${p.rubric?`<div class="chk"><b>채점 기준</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>`:''}${p.rule?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
+  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요, 받아 적지 않아요)</div><ol class="ml">${m.map(l=>`<li>${l[0]}${l[1]?`<div class="wy2">↳ ${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final">답: ${p.ans}</div>${p.rubric?`<div class="chk"><b>채점 기준</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>`:''}${p.rule?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
   if(p.wrong && p.wrong.length) h += open.w
     ? `<div class="st mis"><div class="hd" onclick="tog('w')" style="cursor:pointer">🔍 자주 나오는 오답 <span class="think">접기 ▴</span></div>${p.wrong.map(w=>`<div class="wr"><b class="wv">${pretty((w.v||[]).join(', '))}</b><div class="wy">${w.why}</div></div>`).join('')}</div>`
     : `<button class="fold" onclick="tog('w')">🔍 자주 나오는 오답<span>펼치기 ▾</span></button>`;
