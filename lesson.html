@@ -83,6 +83,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;pad
 .map td{padding:5px 8px;vertical-align:middle}.map .mn{font-weight:900;font-size:1.2em;width:2em;text-align:center}.map .mr{width:38%;text-align:center}
 .tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
 .bar .tm{min-width:120px}.bar .tm.run{background:var(--hi);}
+.fold{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-size:1em;font-weight:900;color:var(--ink);text-align:left;background:var(--card);border:2px dashed var(--line);border-radius:var(--r-xl);padding:12px 20px;cursor:pointer}
+.fold:hover{border-color:var(--given);background:var(--given-soft)}
+.fold span{font-size:.7em;color:var(--muted);font-weight:700}
+.ctl{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.ctl button{font:inherit;font-size:.72em;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 16px;cursor:pointer}
+.ctl .more{background:var(--given);color:#fff;border-color:var(--given);font-size:.85em}
 </style>
 </head>
 <body>
@@ -93,7 +99,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;pad
   <span class="keys">→·스페이스 다음 · ← 이전 · [ ] 문제 이동 · T 타이머</span>
   <button class="tb" onclick="zoom(-2)" title="글자 작게">가−</button>
   <button class="tb" onclick="zoom(2)" title="글자 크게">가+</button>
-  <button class="tb" onclick="allOpen()">모두 펼치기</button>
+  <button class="tb" onclick="allOpen()">모두 펼치기·접기</button>
   <button class="tb" onclick="fs()">⛶ 전체 화면</button>
   <a href="teacher.html"><button class="tb">교사 화면</button></a>
 </div>
@@ -161,37 +167,43 @@ const say = t => `<div class="say">🗣 ${t}</div>`;
 /* 문제 하나의 수업 흐름: 예상 → 답 후보 견주기 → (검산으로 지우기) → 핵심 발문 → 풀이 → 오답 되짚기 → 한 문장 정리 → 조건 바꾸기 */
 function build(p, idx){
   const C = cands(p, idx), b = [];
-  if(C.wr.length){ b.push({k:'cand', name:'답 후보 견주기'}); if(C.wr.some(w=>w.out)) b.push({k:'elim', name:'검산으로 지우기'}); }
-  if((p.checks||[])[1] && p.checks[1].length){ b.push({k:'keyq', name:'핵심 발문'}); b.push({k:'keya', name:'발문의 답'}); }
-  b.push({k:'sol', name:'풀이와 답'});
-  if(C.wr.length){ b.push({k:'whyq', name:'오답 되짚기'}); b.push({k:'why', name:'오답의 까닭'}); }
-  if(p.rule){ b.push({k:'sumq', name:'한 문장 정리'}); b.push({k:'sum', name:'정리 보기'}); }
-  if(TWIN[p.id]){ b.push({k:'twin', name:'조건 바꾸기'}); b.push({k:'twina', name:'바꾼 문제의 답'}); }
-  b.C = C; return b;
+  if(C.wr.length) b.push({id:'cand', title:'📊 답 후보 견주기', keys:C.wr.some(w=>w.out)?['cand','elim']:['cand'], names:['답 후보 견주기','검산으로 지우기']});
+  if((p.checks||[])[1] && p.checks[1].length) b.push({id:'key', title:'🗝 핵심 발문', keys:['keyq','keya'], names:['핵심 발문','발문의 답']});
+  b.push({id:'sol', title:'✍ 풀이와 답', keys:['sol'], names:['풀이와 답']});
+  if(C.wr.length) b.push({id:'why', title:'🔍 오답 되짚기', keys:['whyq','why'], names:['오답 되짚기','오답의 까닭']});
+  if(p.rule) b.push({id:'sum', title:'💡 한 문장 정리', keys:['sumq','sum'], names:['한 문장 정리','정리 보기']});
+  if(TWIN[p.id]) b.push({id:'twin', title:'🔁 조건을 바꾸면', keys:['twin','twina'], names:['조건 바꾸기','바꾼 문제의 답']});
+  b.C = C; for(const c of b) c.lv = 0; return b;
 }
 function cards(p){
-  const on = new Set(beats.slice(0,shown).map(x=>x.k)), C = beats.C, out = [];
+  const on = new Set(beats.flatMap(c=>c.keys.slice(0,c.lv))), C = beats.C, out = {};
   if(on.has('cand')){
     const tot = C.d ? C.d.sub : 0;
     const chip = c => { const cls = c.ok ? (on.has('sol')?'ok':'') : (c.out&&on.has('elim')?'out':on.has('sol')?'no':'');
       return `<div class="cd ${cls}"><div class="v">${c.ok?p.ans:pretty(c.raw||c.key)}</div>${c.n!=null?`<div class="n"><i style="width:${tot?Math.round(c.n/tot*100):0}%"></i><span>${c.n}명</span></div>`:''}${c.out&&on.has('elim')?'<div class="x">1보다 커요</div>':''}</div>`; };
-    out.push(`<div class="st"><div class="hd">📊 ${C.d?`우리 반 답 (${tot}명이 적음)`:'이런 답들이 나와요'}</div><div class="cds" style="grid-template-columns:repeat(${C.all.some(c=>!c.ok&&/,/.test(c.key))?2:C.all.length},1fr)">${C.all.map(chip).join('')}</div>${
+    out.cand = (`<div class="st"><div class="hd">📊 ${C.d?`우리 반 답 (${tot}명이 적음)`:'이런 답들이 나와요'}</div><div class="cds" style="grid-template-columns:repeat(${C.all.some(c=>!c.ok&&/,/.test(c.key))?2:C.all.length},1fr)">${C.all.map(chip).join('')}</div>${
       on.has('sol') ? '' : on.has('elim') ? say('확률은 0과 1 사이예요. 계산하지 않고도 지울 수 있었어요. 남은 답 중에서는요?') :
       say(`어느 답이 맞을까요? 손을 들어 봐요.${C.wr.some(w=>w.out)?' <b>풀지 않고도</b> 지울 수 있는 답이 있을까요?':' 짝에게 내 답의 까닭을 말해 봐요.'}`)}</div>`);
   }
   if(on.has('keyq')){ const cs = p.checks[1], open = on.has('keya'), ctx = cs.some(c=>!c.ch);
-    out.push(`<div class="st key"><div class="hd">🗝 핵심 발문</div><div class="big">${BIGQ[p.group]||''}</div>${ctx?`<div class="ctx">${p.hints[1]}</div>`:''}${cs.map(c=>qHtml(c,open)).join('')}${open?'':say('손으로 골라 봐요. <b>왜</b> 그렇게 생각했는지 한 명이 말해 줄래요?')}</div>`); }
+    out.key = (`<div class="st key"><div class="hd">🗝 핵심 발문</div><div class="big">${BIGQ[p.group]||''}</div>${ctx?`<div class="ctx">${p.hints[1]}</div>`:''}${cs.map(c=>qHtml(c,open)).join('')}${open?'':say('손으로 골라 봐요. <b>왜</b> 그렇게 생각했는지 한 명이 말해 줄래요?')}</div>`); }
   if(on.has('sol')){
     const pick = p.pick ? `<div class="q"><div class="chs">${p.pick.ch.map((t,i)=>`<span class="ch ${[].concat(p.pick.a).includes(i)?'ok':''}">${t}</span>`).join('')}</div></div>` : '';
     const rub = p.rubric ? `<div class="chk"><b>서술할 때 꼭 들어갈 것</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>` : '';
-    out.push(`<div class="st s4"><div class="hd">✍ 풀이</div><div>${p.sol}</div>${pick}<div class="final">답: ${p.ans}</div>${CALC.has(p.group)?`<div class="chk">✅ 검산: 답이 0 ≤ <i class="mv">p</i> ≤ 1 안에 있나요?</div>`:''}${rub}</div>`); }
+    out.sol = (`<div class="st s4"><div class="hd">✍ 풀이</div><div>${p.sol}</div>${pick}<div class="final">답: ${p.ans}</div>${CALC.has(p.group)?`<div class="chk">✅ 검산: 답이 0 ≤ <i class="mv">p</i> ≤ 1 안에 있나요?</div>`:''}${rub}</div>`); }
   if(on.has('whyq')){ const open = on.has('why');
-    out.push(`<div class="st mis"><div class="hd">🔍 오답 되짚기 — 틀린 답에서 배워요</div>${C.wr.map(w=>`<div class="wr"><b class="wv">${pretty(w.raw||w.key)}</b>${w.n?` <span class="think">${w.n}명</span>`:''}<div class="wy">${open?(w.why||'어떤 생각이었는지 함께 찾아봐요.'):'<span class="wait">어떤 생각에서 나온 답일까요?</span>'}</div></div>`).join('')}${open?'':say('이 답을 쓴 친구는 <b>어떻게 생각했을까요?</b> 짝과 30초 이야기해 봐요. (틀린 생각을 찾아내면 같은 실수를 안 해요)')}</div>`); }
-  if(on.has('sumq')) out.push(`<div class="st rule"><div class="hd">💡 한 문장 정리</div>${on.has('sum')?`<div>${p.rule}</div>`:say('이 문제에서 꼭 가져갈 것을 <b>한 문장</b>으로 공책에 적어 봐요. 다음에 비슷한 문제를 만나면 무엇부터 볼까요?')}</div>`);
+    out.why = (`<div class="st mis"><div class="hd">🔍 오답 되짚기 — 틀린 답에서 배워요</div>${C.wr.map(w=>`<div class="wr"><b class="wv">${pretty(w.raw||w.key)}</b>${w.n?` <span class="think">${w.n}명</span>`:''}<div class="wy">${open?(w.why||'어떤 생각이었는지 함께 찾아봐요.'):'<span class="wait">어떤 생각에서 나온 답일까요?</span>'}</div></div>`).join('')}${open?'':say('이 답을 쓴 친구는 <b>어떻게 생각했을까요?</b> 짝과 30초 이야기해 봐요. (틀린 생각을 찾아내면 같은 실수를 안 해요)')}</div>`); }
+  if(on.has('sumq')) out.sum = (`<div class="st rule"><div class="hd">💡 한 문장 정리</div>${on.has('sum')?`<div>${p.rule}</div>`:say('이 문제에서 꼭 가져갈 것을 <b>한 문장</b>으로 공책에 적어 봐요. 다음에 비슷한 문제를 만나면 무엇부터 볼까요?')}</div>`);
   if(on.has('twin')){ const t = TWIN[p.id], fig = t.fig ? t.fig() : '', open = on.has('twina');
-    out.push(`<div class="st twin"><div class="hd">🔁 조건을 바꾸면</div><div>${t.text}</div>${fig?`<div class="figw">${fig}</div>`:''}${open?`<div class="final">${t.exp||''}${t.ch?` &nbsp; 답: ${t.ch[t.ok]}`:''}</div>`:say('앞 문제와 <b>무엇이 달라졌나요?</b> 풀이의 어느 줄이 바뀔까요? 공책에 풀어 봐요.')}</div>`); }
-  return out;
+    out.twin = (`<div class="st twin"><div class="hd">🔁 조건을 바꾸면</div><div>${t.text}</div>${fig?`<div class="figw">${fig}</div>`:''}${open?`<div class="final">${t.exp||''}${t.ch?` &nbsp; 답: ${t.ch[t.ok]}`:''}</div>`:say('앞 문제와 <b>무엇이 달라졌나요?</b> 풀이의 어느 줄이 바뀔까요? 공책에 풀어 봐요.')}</div>`); }
+  /* 칸마다: 접혀 있으면 제목 줄만, 누르면 펼쳐져요. 순서와 상관없이 원하는 칸만 골라 써요 */
+  return beats.map(c=>{
+    if(!c.lv) return `<button class="fold" onclick="tap('${c.id}')">${c.title}<span>펼치기 ▾</span></button>`;
+    const more = c.lv<c.keys.length ? `<button class="more" onclick="tap('${c.id}')">▶ ${c.names[c.lv]}</button>` : '';
+    return `<div class="wrapc" id="c-${c.id}">${out[c.id]}<div class="ctl">${more}<button onclick="fold('${c.id}')">접기 ▴</button></div></div>`;
+  });
 }
+
 /* 큰 그림: 문제 지도 + 우리 반 정답률 (많이 틀린 문제부터 다룰 수 있게) */
 function overview(){
   const rate = p => { const d = CD[p.id]; return d && d.sub ? d.ok/d.sub : null; };
@@ -213,17 +225,19 @@ function render(scroll){
   if(cur<0){ overview(); $('prog').textContent=''; $('goBtn').textContent=`${P[0].no}번 문제로 ▶`; history.replaceState(null,'',`?u=${U.id}`); return; }
   const p = P[cur], f = p.fig ? p.fig() : '';
   $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
-  $('steps').innerHTML = cards(p).join('') || `<div class="st"><div class="hd">🤔 먼저 혼자 예상해요</div>${say('원하는 사건에 밑줄을 치고, <b>✔ 원하는 결과 하나</b>를 공책에 적어요. 답이 얼마쯤일지 예상도 적어 봐요. (30초)')}</div>`;
-  $('prog').textContent = `${shown} / ${beats.length}`;
-  const nx = beats[shown];
-  $('goBtn').textContent = nx ? `다음: ${nx.name} ▶` : (cur<P.length-1 ? `${P[cur+1].no}번 문제로 ▶` : '🗺 큰 그림으로');
+  $('steps').innerHTML = (beats.some(c=>c.lv) ? '' : `<div class="st"><div class="hd">🤔 먼저 혼자 예상해요</div>${say('원하는 사건에 밑줄을 치고, <b>✔ 원하는 결과 하나</b>를 공책에 적어요. 답이 얼마쯤일지 예상도 적어 봐요. (30초)')}</div>`) + cards(p).join('') + `<div class="chk">쓰고 싶은 칸만 눌러서 펼쳐요. 순서대로 하려면 → 키나 아래 버튼을 눌러요.</div>`;
+  $('prog').textContent = '';
+  const nx = beats.find(c=>c.lv<c.keys.length);
+  $('goBtn').textContent = nx ? `다음: ${nx.names[nx.lv]} ▶` : (cur<P.length-1 ? `${P[cur+1].no}번 문제로 ▶` : '🗺 큰 그림으로');
   history.replaceState(null,'',`?u=${U.id}&go=${p.id}`);
-  if(scroll){ const l=$('steps').lastElementChild; if(l) l.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+  if(scroll){ const l=document.getElementById('c-'+scroll); if(l) l.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 }
 function openP(i){ cur=Math.max(-1,Math.min(P.length-1,i)); loadClass(); beats = cur<0 ? [] : build(P[cur],cur); shown=0; render(); scrollTo(0,0); }
-function next(){ if(cur<0) return openP(0); if(shown<beats.length){ shown++; render(true); } else openP(cur<P.length-1?cur+1:-1); }
-function back(){ if(cur<0) return; if(shown>0){ shown--; render(true); } else { openP(cur-1); if(cur>=0){ shown=beats.length; render(); } } }
-function allOpen(){ if(cur<0) return; shown=beats.length; render(); }
+function tap(id){ const c=beats.find(x=>x.id===id); if(c.lv<c.keys.length) c.lv++; render(id); }
+function fold(id){ beats.find(x=>x.id===id).lv=0; render(); }
+function next(){ if(cur<0) return openP(0); const c=beats.find(c=>c.lv<c.keys.length); if(c){ c.lv++; render(c.id); } else openP(cur<P.length-1?cur+1:-1); }
+function back(){ if(cur<0) return; const c=beats.slice().reverse().find(c=>c.lv>0); if(c){ c.lv--; render(c.id); } else openP(cur-1); }
+function allOpen(){ if(cur<0) return; const all=beats.every(c=>c.lv===c.keys.length); for(const c of beats) c.lv = all?0:c.keys.length; render(); }
 function zoom(d){ const z=Math.max(16,Math.min(48,(parseInt(localStorage.getItem('lesson-z'))||26)+d)); localStorage.setItem('lesson-z',z); document.documentElement.style.setProperty('--z',z+'px'); }
 function fs(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
 /* 생각할 시간 30초 */
