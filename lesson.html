@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.3"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.3"></script>
+<script src="units/list.js?v=20261208.4"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.4"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -96,6 +96,13 @@ main{padding-bottom:90px}
 .ml li{font-weight:700}
 .wy2{font-family:'Gaegu','Nanum Pen Script',cursive;font-weight:400;color:var(--given);font-size:1.02em;line-height:1.3;margin:0 0 4px}
 .lg{font-size:.7em;color:var(--muted);margin-bottom:2px}.lg .la{color:var(--ink)}.lg .wy2{display:inline;font-size:1.2em}
+.st.key{border:2px solid var(--ask)}.st.key .hd{color:var(--ask-ink)}
+.n{position:relative;height:1.3em;background:var(--paper);border-radius:var(--r-pill);overflow:hidden;font-size:.7em;font-weight:700;margin-top:4px;min-width:5em}
+.n i{position:absolute;left:0;top:0;bottom:0;background:var(--hi)}.n span{position:relative}
+.map{width:100%;border-collapse:collapse;font-size:.8em}
+.map tr{cursor:pointer;border-top:1px solid var(--line)}.map tr:hover{background:var(--given-soft)}
+.map td{padding:5px 8px;vertical-align:middle}.map .mn{font-weight:900;font-size:1.2em;width:2em;text-align:center}.map .mr{width:38%;text-align:center}
+.tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -123,10 +130,47 @@ const U = window.UNIT, P = U.problems, {FR} = window.ULIB, MODEL = window.MODEL 
 const TWIN = {}; for(const t of (U.twins||[])) TWIN[t.of] = t;
 const $ = id => document.getElementById(id);
 const pretty = k => String(k).split(/\s*,\s*/).map(t=>{ const m=t.match(/^(-?\d+)\/(\d+)$/); return m?FR(m[1],m[2]):t; }).join(', ');
-let cur = 0, open = {};
+/* 단원 전체에 흐르는 큰 질문 (문제마다 같은 질문을 되풀이해 묻기) */
+const BIGQ = {
+  count:'하나만 일어나도 원하는 결과가 <b>완성</b>인가요, 아직 다음 단계가 남은 <b>미완성</b>인가요?',
+  prob:'<b>모든 경우</b>는 몇 가지이고, 그 가능성은 모두 같은가요? 그중 <b>원하는 경우</b>는?',
+  calc:'<b>완성</b>(더하기)인가요 <b>미완성</b>(곱하기)인가요? <b>반대 사건</b>이 더 쉽지는 않나요?'
+};
+/* 교사 화면과 같은 답 묶기 규칙 (2/4 와 1/2 는 같은 답) */
+function ansKey(v){ return v.map(s=>{ const t=String(s).replace(/[()\s]/g,''), m=t.match(/^(-?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); if(!m) return t; const x=m[2]?(+m[1])/(+m[2]):+m[1]; for(let d=1;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return d===1?String(n):n+'/'+d; } return String(+x.toFixed(3)); }).join(' , '); }
+/* 우리 반 답: 같은 컴퓨터·브라우저에서 교사 화면이 받아 둔 기록을 읽기만 해요 (이름은 보이지 않고 수만) */
+function loadClass(){
+  CD = {};
+  try{
+    const recs = (JSON.parse(localStorage.getItem('ur-t2-'+U.id))||{}).recs || {};
+    for(const n in recs){ const an = recs[n].ans || {};
+      for(const pid in an){ const a = an[pid]; if(!a || !a.v) continue; const v = Array.isArray(a.v)?a.v:Object.values(a.v);
+        const d = CD[pid] = CD[pid] || {sub:0, ok:0, g:{}}; d.sub++;
+        if(a.ok) d.ok++; else { const k = ansKey(v); (d.g[k] = d.g[k] || {n:0, why:a.why||'', raw:v.join(', ')}).n++; } } }
+  }catch(e){ CD = {}; }
+}
+let cur = -1, open = {}, CD = {}, sortHard = false;
+/* 큰 그림: 문제 지도 + 우리 반 정답률 (많이 틀린 문제부터 다룰 수 있게) */
+function overview(){
+  const rate = p => { const d = CD[p.id]; return d && d.sub ? d.ok/d.sub : null; };
+  const has = P.some(p=>rate(p)!=null);
+  let L = P.map((p,i)=>({p,i,r:rate(p)}));
+  if(sortHard) L.sort((a,b)=>(a.r==null?2:a.r)-(b.r==null?2:b.r));
+  $('prob').innerHTML = `<div class="txt" style="margin-top:0"><b>오늘 문제마다 묻는 세 가지</b></div>
+    <div class="st key" style="margin-top:10px"><div class="hd">경우의 수</div><div>${BIGQ.count}</div></div>
+    <div class="st key" style="margin-top:10px"><div class="hd">확률의 뜻</div><div>${BIGQ.prob}</div></div>
+    <div class="st key" style="margin-top:10px"><div class="hd">확률의 계산</div><div>${BIGQ.calc}</div></div>
+    `;
+  $('steps').innerHTML = `<div class="st"><div class="hd">🗺 문제 지도 ${has?`<button class="tb2" onclick="sortHard=!sortHard;render()">${sortHard?'번호순으로':'많이 틀린 순으로'}</button>`:''}</div>
+    <table class="map">${L.map(({p,i,r})=>{ const d = CD[p.id], top = d ? Object.entries(d.g).sort((a,b)=>b[1].n-a[1].n)[0] : null;
+      return `<tr onclick="openP(${i})"><td class="mn">${p.no}</td><td>${p.title||''}<div class="think" style="margin:0">${(U.groups[p.group]||{}).name||''}</div></td><td class="mr">${r==null?'':`<div class="n"><i style="width:${Math.round(r*100)}%"></i><span>${d.ok}/${d.sub}</span></div>${top?`<div class="think" style="margin:0">많은 오답 ${pretty(top[1].raw||top[0])} (${top[1].n}명)</div>`:''}`}</td></tr>`; }).join('')}</table>
+    ${has?'':'<div class="chk">이 컴퓨터의 같은 브라우저에서 교사 화면으로 학생 기록을 받아 두면, 여기에 우리 반 정답률과 많이 나온 오답이 보여요.</div>'}</div>`;
+}
+
 function render(){
+  $('nums').innerHTML = `<button class="${cur<0?'on':''}" onclick="openP(-1)">🗺</button>` + P.map((q,i)=>`<button class="${i===cur?'on':''}" onclick="openP(${i})">${q.no}</button>`).join('');
+  if(cur<0){ overview(); history.replaceState(null,'',`?u=${U.id}`); return; }
   const p = P[cur], f = p.fig ? p.fig() : '', t = TWIN[p.id], m = MODEL[p.id];
-  $('nums').innerHTML = P.map((q,i)=>`<button class="${i===cur?'on':''}" onclick="openP(${i})">${q.no}</button>`).join('');
   $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
   let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요, 받아 적지 않아요)</div><ol class="ml">${m.map(l=>`<li>${l[0]}${l[1]?`<div class="wy2">↳ ${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final">답: ${p.ans}</div>${p.rubric?`<div class="chk"><b>채점 기준</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>`:''}${p.rule?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
   if(p.wrong && p.wrong.length) h += open.w
@@ -140,7 +184,7 @@ function render(){
   history.replaceState(null,'',`?u=${U.id}&go=${p.id}`);
 }
 function tog(k){ open[k]=!open[k]; if(k==='t'&&!open.t) open.ta=false; render(); }
-function openP(i){ cur=Math.max(0,Math.min(P.length-1,i)); open={}; render(); scrollTo(0,0); }
+function openP(i){ cur=Math.max(-1,Math.min(P.length-1,i)); open={}; if(cur<0) loadClass(); render(); scrollTo(0,0); }
 function zoom(d){ const z=Math.max(16,Math.min(48,(parseInt(localStorage.getItem('lesson-z'))||26)+d)); localStorage.setItem('lesson-z',z); document.documentElement.style.setProperty('--z',z+'px'); }
 function fs(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
 document.addEventListener('keydown', e=>{
@@ -149,7 +193,8 @@ document.addEventListener('keydown', e=>{
 });
 zoom(0);
 const setTb=()=>document.documentElement.style.setProperty('--tb',(document.querySelector('.top').offsetHeight+12)+'px'); addEventListener('resize',setTb);
-{ const g=new URLSearchParams(location.search).get('go'); const i=P.findIndex(p=>p.id===g||p.no===g); openP(i<0?0:i); setTb(); }
+{ const g=new URLSearchParams(location.search).get('go'); const i=P.findIndex(p=>p.id===g||p.no===g); openP(i); setTb(); }
+addEventListener('storage', ()=>{ if(cur<0){ loadClass(); render(); } });
 </script>
 </body>
 </html>
