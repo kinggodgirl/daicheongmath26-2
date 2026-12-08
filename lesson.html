@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.20"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.20"></script>
+<script src="units/list.js?v=20261208.22"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.22"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -214,7 +214,8 @@ function render(){
   $('prob').classList.toggle('hasres',!!open.res);
   /* 모범 답안: 처음엔 번호만. 줄을 누르면 검은 답안, 한 번 더 누르면 파란 까닭 (어느 줄이든 순서 없이). 답 줄도 눌러서 */
   const L = open.L || (open.L = (m||[]).map(()=>0));
-  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안 &nbsp;·&nbsp; <span class="wy2">왜?</span> 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${p.rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${p.rule&&(!m||open.ans)?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
+  const rule = (window.MODEL_RULE||{})[p.id] || p.rule, rubric = (window.MODEL_RUBRIC||{})[p.id] || p.rubric;
+  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안 &nbsp;·&nbsp; <span class="wy2">왜?</span> 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${rule&&(!m||open.ans)?`<div class="chk">💡 ${rule}</div>`:''}</div>`;
   /* 최소 답안: 접힌 상자, 눌러서 보이기 ('모두 보기'·'처음처럼'과 함께 움직여요) */
   const mn = (window.MIN||{})[p.id];
   if(mn) h += open.min
