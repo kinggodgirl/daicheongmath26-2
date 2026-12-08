@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.15"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.15"></script>
+<script src="units/list.js?v=20261208.16"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.16"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -108,6 +108,12 @@ main{padding-bottom:90px}
 .cn{font-size:.7em;font-weight:700;color:var(--bad);background:#fff;border:1px solid var(--bad);border-radius:var(--r-pill);padding:0 10px;margin-left:6px}
 .q4{margin-top:6px;padding:6px 14px;font-size:.76em;line-height:1.45}.q4 .hd{font-size:1.05em;margin-bottom:0}
 .st.min{border:1px solid var(--line);background:#fff}.st.min .hd{color:var(--muted)}.mnl{font-weight:400;margin:6px 0}
+.res{margin-top:12px}.rn{font-size:.62em;color:var(--muted);font-weight:700;cursor:pointer;margin-bottom:4px}
+.rt{border-collapse:collapse;font-size:.6em;width:100%;table-layout:fixed}.rt th,.rt td{border:1px solid var(--line);text-align:center;padding:2px 1px}.rt th{background:var(--paper);font-weight:700}
+.rt td.hit,.rl span.hit{background:var(--hi);font-weight:700}
+.rl{display:flex;flex-wrap:wrap;gap:6px;font-size:.7em}.rl span{border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;background:#fff}
+.rs{font-size:.75em;color:var(--muted);font-weight:400}
+.prob.hasres .fig,.prob.hasres .figw img{max-height:20vh}
 </style>
 </head>
 <body>
@@ -155,6 +161,25 @@ function loadClass(){
         if(a.ok) d.ok++; else { const k = ansKey(v); (d.g[k] = d.g[k] || {n:0, why:a.why||'', raw:v.join(', ')}).n++; } } }
   }catch(e){ CD = {}; }
 }
+/* 결과 전체 보기: 일어날 수 있는 결과를 모두 늘어놓고, 원하는 결과에 색을 칠해요 (문제 아래에 펼침) */
+const rGrid = (rh, ch, cell, corner='') => `<table class="rt"><tr><th>${corner}</th>${ch.map(c=>`<th>${c}</th>`).join('')}</tr>${rh.map((r,i)=>`<tr><th>${r}</th>${ch.map((c,j)=>{ const x=cell(i,j); return `<td class="${x[1]?'hit':''}">${x[0]}</td>`; }).join('')}</tr>`).join('')}</table>`;
+const rList = items => `<div class="rl">${items.map(x=>`<span class="${x[1]?'hit':''}">${x[0]}</span>`).join('')}</div>`;
+const D6 = [1,2,3,4,5,6];
+const RES = {
+  p1:()=>({n:'모든 결과 7가지 · 색칠 = 원하는 결과 7가지', h:rList(['비빔밥','김치찌개','삼계탕','부대찌개','떡볶이','김밥','라면'].map(x=>[x,1]))}),
+  p2:()=>({n:'모든 결과 3 × 2 = 6가지 (공연장 → 회전목마 길 ①②③, 회전목마 → 대관람차 길 ㉮㉯)', h:rGrid(['①','②','③'],['㉮','㉯'],(i,j)=>[`(${'①②③'[i]}, ${'㉮㉯'[j]})`,1])}),
+  p3:()=>({n:'모든 결과 4가지 · 색칠 = 앞면이 1개 (2가지)', h:rGrid(['앞','뒤'],['앞','뒤'],(i,j)=>[`(${'앞뒤'[i]}, ${'앞뒤'[j]})`,i!==j],'첫째＼둘째')}),
+  p4:()=>({n:'건너는 방법 5가지', h:rList(['1 + 1 + 1 + 1','2 + 1 + 1','1 + 2 + 1','1 + 1 + 2','2 + 2'].map(x=>[x,1]))}),
+  p6:()=>({n:'모든 결과 20가지 (제비 번호) · 색칠 = 복도 쪽 (4가지)', h:rGrid(['','','',''],['','','','',''],(i,j)=>[i*5+j+1,j===0],'복도')}),
+  p7:()=>({n:'모든 결과 36가지 · 색칠 = 차가 4 (4가지)', h:rGrid(D6,D6,(i,j)=>[`(${i+1}, ${j+1})`,Math.abs(i-j)===4],'A＼B')}),
+  p8:()=>({n:'모든 결과 4가지 (가능성이 서로 달라요) · 색칠 = 적어도 한 명 성공', h:rGrid(['A 성공 0.8','A 실패 0.2'],['B 성공 0.7','B 실패 0.3'],(i,j)=>[[['0.56','0.24'],['0.14','0.06']][i][j],!(i&&j)])}),
+  p9:()=>({n:'모든 결과 20가지 · 색칠 = 50보다 작은 수 (16가지)', h:rGrid([1,2,3,4,5].map(x=>'십 '+x),[1,2,3,4,5].map(x=>'일 '+x),(i,j)=>i===j?['–',0]:[`${i+1}${j+1}`,i<4])}),
+  p10:()=>({n:'모든 결과 25가지 (학생 한 명이 결과 하나) · 색칠 = 3만 원 이상 (10가지)', h:rList([[2,'0~1'],[3,'1~2'],[10,'2~3'],[7,'3~4'],[3,'4~5']].flatMap(([n,l],k)=>Array.from({length:n},()=>[l,k>=3])))}),
+  p11:()=>({n:'모든 결과 9 × 14 = 126가지', h:rGrid('ABCDEFGHI'.split(''),Array.from({length:14},(_,i)=>i+1),(i,j)=>['ABCDEFGHI'[i]+(j+1),1])}),
+  p12:()=>{ const f=['−1①','−1②','−1③','1①','1②','2'], v=[-1,-1,-1,1,1,2]; return {n:'모든 결과 36가지 (칸 = 두 눈의 합) · 색칠 = 합이 0 (12가지)', h:rGrid(f,f,(i,j)=>[String(v[i]+v[j]).replace('-','−'),v[i]+v[j]===0],'1회＼2회')}; },
+  p13:()=>({n:'모든 결과 4가지 (가능성이 서로 달라요) · 색칠 = a + b가 짝수', h:rGrid([`a 홀 ${FR(3,7)}`,`a 짝 ${FR(4,7)}`],[`b 홀 ${FR(1,3)}`,`b 짝 ${FR(2,3)}`],(i,j)=>[[[FR(1,7),FR(2,7)],[FR(4,21),FR(8,21)]][i][j]+`<div class="rs">합 ${i===j?'짝':'홀'} · 곱 ${i===0&&j===0?'홀':'짝'}</div>`,i===j])}),
+  p14:()=>({n:'모든 결과 36가지 (칸 = 두 눈의 합) · 색칠 = 합이 4 또는 9 (7가지)', h:rGrid(D6,D6,(i,j)=>[i+j+2,i+j+2===4||i+j+2===9],'1회＼2회')})
+};
 let cur = -1, open = {}, CD = {}, sortHard = false;
 /* 큰 그림: 문제 지도 + 우리 반 정답률 (많이 틀린 문제부터 다룰 수 있게) */
 function overview(){
@@ -173,7 +198,8 @@ function render(){
   $('nums').innerHTML = `<button class="${cur<0?'on':''}" onclick="openP(-1)">🗺</button>` + P.map((q,i)=>`<button class="${i===cur?'on':''}" onclick="openP(${i})">${q.no}</button>`).join('');
   if(cur<0){ overview(); history.replaceState(null,'',`?u=${U.id}`); return; }
   const p = P[cur], f = p.fig ? p.fig() : '', t = TWIN[p.id], m = MODEL[p.id];
-  $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
+  $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}${RES[p.id]?(open.res?(r=>`<div class="res"><div class="rn" onclick="tog('res')">🔎 ${r.n} <span class="think">접기 ▴</span></div>${r.h}</div>`)(RES[p.id]()):`<button class="fold" style="margin-top:12px;font-size:.8em;padding:6px 16px" onclick="tog('res')">🔎 결과 전체 보기<span>펼치기 ▾</span></button>`):''}`;
+  $('prob').classList.toggle('hasres',!!open.res);
   /* 모범 답안: 처음엔 번호만. 줄을 누르면 검은 답안, 한 번 더 누르면 파란 까닭 (어느 줄이든 순서 없이). 답 줄도 눌러서 */
   const L = open.L || (open.L = (m||[]).map(()=>0));
   let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안 &nbsp;·&nbsp; <span class="wy2">왜?</span> 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${p.rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${p.rule&&(!m||open.ans)?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
