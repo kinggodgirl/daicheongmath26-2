@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.12"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.12"></script>
+<script src="units/list.js?v=20261208.13"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.13"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -24,7 +24,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans KR
 .top .sp{flex:1}
 @media (max-width:1500px){ .keys{display:none} }
 .top .tb{min-width:auto}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:18px 22px 140px;max-width:1900px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:12px 22px 140px;max-width:1900px;margin:0 auto}
 @media (max-width:1000px){ main{grid-template-columns:1fr} }
 .prob{position:sticky;top:var(--tb,64px);align-self:start;background:var(--card);border:2px solid var(--ink);border-radius:var(--r-xl);padding:18px 22px;max-height:calc(100vh - var(--tb,64px) - 90px);overflow:auto}
 @media (max-width:1000px){ .prob{position:static;max-height:none} }
@@ -91,7 +91,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;pad
 .ctl button{font:inherit;font-size:.72em;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 16px;cursor:pointer}
 .ctl .more{background:var(--given);color:#fff;border-color:var(--given);font-size:.85em}
 .st.model{border:2px solid var(--ok)}.st.model .hd{color:var(--ok)}
-.ml{margin:2px 0 0;padding-left:1.3em;line-height:1.4}.ml li{margin:3px 0}.st.model{padding:10px 18px}.st.model .final{margin-top:4px}.st.model .hd{margin-bottom:0}
+.ml{margin:2px 0 0;padding-left:0;list-style:none;line-height:1.4}.ml li{margin:3px 0}.st.model{padding:10px 18px}.st.model .final{margin-top:4px}.st.model .hd{margin-bottom:0}
 main{padding-bottom:90px}
 .ml li{font-weight:600}
 .wy2{font-weight:400;font-size:.82em;line-height:1.35;color:#1f3f73;background:var(--given-soft);border-left:5px solid var(--given);border-radius:var(--r-xs);padding:2px 10px;margin:4px 0}
