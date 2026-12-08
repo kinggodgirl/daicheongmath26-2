@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수업 풀이 화면 · 단원 마무리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.9"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.9"></script>
+<script src="units/list.js?v=20261208.10"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.10"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -91,11 +91,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;pad
 .ctl button{font:inherit;font-size:.72em;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 16px;cursor:pointer}
 .ctl .more{background:var(--given);color:#fff;border-color:var(--given);font-size:.85em}
 .st.model{border:2px solid var(--ok)}.st.model .hd{color:var(--ok)}
-.ml{margin:4px 0 0;padding-left:1.3em}.ml li{margin:6px 0}
+.ml{margin:2px 0 0;padding-left:1.3em;line-height:1.4}.ml li{margin:3px 0}.st.model{padding:10px 18px}.st.model .final{margin-top:4px}.st.model .hd{margin-bottom:0}
 main{padding-bottom:90px}
-.ml li{font-weight:700}
-.wy2{font-family:'Gaegu','Nanum Pen Script',cursive;font-weight:400;color:var(--given);font-size:1.02em;line-height:1.3;margin:0 0 4px}
-.lg{font-size:.7em;color:var(--muted);margin-bottom:2px}.lg .la{color:var(--ink)}.lg .wy2{display:inline;font-size:1.2em}
+.ml li{font-weight:600}
+.wy2{font-weight:400;font-size:.82em;line-height:1.35;color:#1f3f73;background:var(--given-soft);border-left:5px solid var(--given);border-radius:var(--r-xs);padding:2px 10px;margin:4px 0}
+.wt{display:inline-block;background:var(--given);color:#fff;font-size:.82em;font-weight:700;border-radius:var(--r-pill);padding:0 9px;margin-right:8px}
+.lg{font-size:.7em;color:var(--muted);margin-bottom:2px}.lg .la{color:var(--ink)}.lg .wy2{display:inline;font-size:1em;padding:0 8px;margin:0}
 .st.key{border:2px solid var(--ask)}.st.key .hd{color:var(--ask-ink)}
 .n{position:relative;height:1.3em;background:var(--paper);border-radius:var(--r-pill);overflow:hidden;font-size:.7em;font-weight:700;margin-top:4px;min-width:5em}
 .n i{position:absolute;left:0;top:0;bottom:0;background:var(--hi)}.n span{position:relative}
@@ -175,7 +176,7 @@ function render(){
   $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
   /* 모범 답안: 처음엔 번호만. 줄을 누르면 검은 답안, 한 번 더 누르면 파란 까닭 (어느 줄이든 순서 없이). 답 줄도 눌러서 */
   const L = open.L || (open.L = (m||[]).map(()=>0));
-  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요) &nbsp;·&nbsp; 줄을 누르면 답안, 한 번 더 누르면 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]?'<div class="hid sm">↳ 왜 이 줄을 썼을까요? (눌러서 까닭 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2">↳ ${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${p.rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${p.rule&&(!m||open.ans)?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
+  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요) &nbsp;·&nbsp; 줄을 누르면 답안, 한 번 더 누르면 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${p.rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${p.rule&&(!m||open.ans)?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
   /* 최소 답안: 접힌 상자, 눌러서 보이기 ('모두 보기'·'처음처럼'과 함께 움직여요) */
   const mn = (window.MIN||{})[p.id];
   if(mn) h += open.min
@@ -196,7 +197,7 @@ function render(){
   history.replaceState(null,'',`?u=${U.id}&go=${p.id}`);
 }
 function tapL(i){ if(open.L[i]<2){ open.L[i]++; render(); } }
-function allL(v){ open.L=open.L.map(()=>v); open.ans=v>0; open.min=v>0; render(); }
+function allL(v){ open.L=open.L.map(()=>v); open.ans=v>0; open.min=v>1; open.only=v===1; render(); }
 function tog(k){ open[k]=!open[k]; if(k==='t'&&!open.t) open.ta=false; render(); }
 function openP(i){ cur=Math.max(-1,Math.min(P.length-1,i)); open={}; loadClass(); render(); scrollTo(0,0); }
 function zoom(d){ const z=Math.max(16,Math.min(48,(parseInt(localStorage.getItem('lesson-z'))||26)+d)); localStorage.setItem('lesson-z',z); document.documentElement.style.setProperty('--z',z+'px'); }
