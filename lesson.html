@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.5"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.5"></script>
+<script src="units/list.js?v=20261208.6"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.6"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -105,6 +105,7 @@ main{padding-bottom:90px}
 .tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
 .ml.hw .wy2{filter:blur(7px);cursor:pointer;user-select:none}.ml.hw .wy2.see{filter:none}
 .cn{font-size:.7em;font-weight:700;color:var(--bad);background:#fff;border:1px solid var(--bad);border-radius:var(--r-pill);padding:0 10px;margin-left:6px}
+.q4{margin-top:6px;padding:6px 14px;font-size:.76em;line-height:1.45}.q4 .hd{font-size:1.05em;margin-bottom:0}
 </style>
 </head>
 <body>
@@ -132,12 +133,13 @@ const U = window.UNIT, P = U.problems, {FR} = window.ULIB, MODEL = window.MODEL 
 const TWIN = {}; for(const t of (U.twins||[])) TWIN[t.of] = t;
 const $ = id => document.getElementById(id);
 const pretty = k => String(k).split(/\s*,\s*/).map(t=>{ const m=t.match(/^(-?\d+)\/(\d+)$/); return m?FR(m[1],m[2]):t; }).join(', ');
-/* 단원 전체에 흐르는 큰 질문 (문제마다 같은 질문을 되풀이해 묻기) */
-const BIGQ = {
-  count:'하나만 일어나도 원하는 결과가 <b>완성</b>인가요, 아직 다음 단계가 남은 <b>미완성</b>인가요?',
-  prob:'<b>모든 경우</b>는 몇 가지이고, 그 가능성은 모두 같은가요? 그중 <b>원하는 경우</b>는?',
-  calc:'<b>완성</b>(더하기)인가요 <b>미완성</b>(곱하기)인가요? <b>반대 사건</b>이 더 쉽지는 않나요?'
-};
+/* 지도 첫 화면에만 띄우는 '모든 문제에 묻는 네 가지' (선생님 승인 2026-12-08, 수업 4단계와 같은 순서) */
+const FOURQ = [
+  ['무엇을 원하나요?', '밑줄을 치고, 원하는 결과 ✔ 하나와 원하지 않는 결과 ✘ 하나를 적어 봐요.'],
+  ['더할까, 곱할까?', '하나만 일어나도 <b>완성</b>이면 더하기, 이때 두 사건이 겹치지 않나요? 다음 단계가 남은 <b>미완성</b>이면 곱하기, 이때 앞의 결과가 뒤에 영향을 미치나요?'],
+  ['몇 가지인가요?', '<b>모든 경우</b>와 <b>원하는 경우</b>를 세요. 가능성은 모두 같나요? 원하는 경우가 너무 많으면 <b>반대 사건</b>(1 − <i class="mv">p</i>)이 더 쉬워요.'],
+  ['맞는지 확인했나요?', '확률이면 0 ≤ <i class="mv">p</i> ≤ 1인지, 경우의 수면 하나를 직접 써서 맞는지 봐요.']
+];
 /* 교사 화면과 같은 답 묶기 규칙 (2/4 와 1/2 는 같은 답) */
 function ansKey(v){ return v.map(s=>{ const t=String(s).replace(/[()\s]/g,''), m=t.match(/^(-?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); if(!m) return t; const x=m[2]?(+m[1])/(+m[2]):+m[1]; for(let d=1;d<=100;d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return d===1?String(n):n+'/'+d; } return String(+x.toFixed(3)); }).join(' , '); }
 /* 우리 반 답: 같은 컴퓨터·브라우저에서 교사 화면이 받아 둔 기록을 읽기만 해요 (이름은 보이지 않고 수만) */
@@ -158,11 +160,7 @@ function overview(){
   const has = P.some(p=>rate(p)!=null);
   let L = P.map((p,i)=>({p,i,r:rate(p)}));
   if(sortHard) L.sort((a,b)=>(a.r==null?2:a.r)-(b.r==null?2:b.r));
-  $('prob').innerHTML = `<div class="txt" style="margin-top:0"><b>오늘 문제마다 묻는 세 가지</b></div>
-    <div class="st key" style="margin-top:10px"><div class="hd">경우의 수</div><div>${BIGQ.count}</div></div>
-    <div class="st key" style="margin-top:10px"><div class="hd">확률의 뜻</div><div>${BIGQ.prob}</div></div>
-    <div class="st key" style="margin-top:10px"><div class="hd">확률의 계산</div><div>${BIGQ.calc}</div></div>
-    `;
+  $('prob').innerHTML = `<div class="txt" style="margin-top:0"><b>모든 문제에 묻는 네 가지</b></div>` + FOURQ.map((q,i)=>`<div class="st key q4"><div class="hd">${i+1}. ${q[0]}</div><div>${q[1]}</div></div>`).join('');
   $('steps').innerHTML = `<div class="st"><div class="hd">🗺 문제 지도 ${has?`<button class="tb2" onclick="sortHard=!sortHard;render()">${sortHard?'번호순으로':'많이 틀린 순으로'}</button>`:''}</div>
     <table class="map">${L.map(({p,i,r})=>{ const d = CD[p.id], top = d ? Object.entries(d.g).sort((a,b)=>b[1].n-a[1].n)[0] : null;
       return `<tr onclick="openP(${i})"><td class="mn">${p.no}</td><td>${p.title||''}<div class="think" style="margin:0">${(U.groups[p.group]||{}).name||''}</div></td><td class="mr">${r==null?'':`<div class="n"><i style="width:${Math.round(r*100)}%"></i><span>${d.ok}/${d.sub}</span></div>${top?`<div class="think" style="margin:0">많은 오답 ${pretty(top[1].raw||top[0])} (${top[1].n}명)</div>`:''}`}</td></tr>`; }).join('')}</table>
