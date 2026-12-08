@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.4"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.4"></script>
+<script src="units/list.js?v=20261208.5"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.5"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -103,6 +103,8 @@ main{padding-bottom:90px}
 .map tr{cursor:pointer;border-top:1px solid var(--line)}.map tr:hover{background:var(--given-soft)}
 .map td{padding:5px 8px;vertical-align:middle}.map .mn{font-weight:900;font-size:1.2em;width:2em;text-align:center}.map .mr{width:38%;text-align:center}
 .tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
+.ml.hw .wy2{filter:blur(7px);cursor:pointer;user-select:none}.ml.hw .wy2.see{filter:none}
+.cn{font-size:.7em;font-weight:700;color:var(--bad);background:#fff;border:1px solid var(--bad);border-radius:var(--r-pill);padding:0 10px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -172,9 +174,13 @@ function render(){
   if(cur<0){ overview(); history.replaceState(null,'',`?u=${U.id}`); return; }
   const p = P[cur], f = p.fig ? p.fig() : '', t = TWIN[p.id], m = MODEL[p.id];
   $('prob').innerHTML = `<div><span class="no">${p.no}</span><span class="tt">${p.title||''} ${'●'.repeat(p.lv||0)}</span></div><div class="txt">${p.text}</div>${f?`<div class="figw">${f}</div>`:''}`;
-  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요, 받아 적지 않아요)</div><ol class="ml">${m.map(l=>`<li>${l[0]}${l[1]?`<div class="wy2">↳ ${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final">답: ${p.ans}</div>${p.rubric?`<div class="chk"><b>채점 기준</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>`:''}${p.rule?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
-  if(p.wrong && p.wrong.length) h += open.w
-    ? `<div class="st mis"><div class="hd" onclick="tog('w')" style="cursor:pointer">🔍 자주 나오는 오답 <span class="think">접기 ▴</span></div>${p.wrong.map(w=>`<div class="wr"><b class="wv">${pretty((w.v||[]).join(', '))}</b><div class="wy">${w.why}</div></div>`).join('')}</div>`
+  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="hideWhy()">${HW?'파란 까닭 보이기':'파란 까닭 가리기'}</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안에 쓰는 글 &nbsp;·&nbsp; <span class="wy2">파란 글</span> 그 줄의 까닭 (말로 설명해요, 받아 적지 않아요)</div><ol class="ml ${HW?'hw':''}">${m.map(l=>`<li>${l[0]}${l[1]?`<div class="wy2" onclick="this.classList.toggle('see')">↳ ${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final">답: ${p.ans}</div>${p.rubric?`<div class="chk"><b>채점 기준</b><ol class="rub">${p.rubric.map(r=>`<li>${r}</li>`).join('')}</ol></div>`:''}${p.rule?`<div class="chk">💡 ${p.rule}</div>`:''}</div>`;
+  /* 자주 나오는 오답: 미리 써 둔 오답 + 우리 반에서 실제로 나온 오답(이름 없이 수만, 써 두지 않은 답은 많은 순 2개까지) */
+  const d = CD[p.id], g = d ? Object.assign({}, d.g) : {};
+  const wl = (p.wrong||[]).map(w=>{ const k = ansKey(w.v||[]), n = g[k] ? g[k].n : 0; delete g[k]; return {raw:(w.v||[]).join(', '), why:w.why, n}; });
+  for(const [k,x] of Object.entries(g).sort((a,b)=>b[1].n-a[1].n).slice(0,2)) wl.push({raw:x.raw||k, why:x.why||'어떤 생각에서 나온 답일까요? 함께 찾아봐요.', n:x.n});
+  if(wl.length) h += open.w
+    ? `<div class="st mis"><div class="hd" onclick="tog('w')" style="cursor:pointer">🔍 자주 나오는 오답 <span class="think">접기 ▴</span></div>${wl.map(w=>`<div class="wr"><b class="wv">${pretty(w.raw)}</b>${w.n?` <span class="cn">우리 반 ${w.n}명</span>`:''}<div class="wy">${w.why}</div></div>`).join('')}</div>`
     : `<button class="fold" onclick="tog('w')">🔍 자주 나오는 오답<span>펼치기 ▾</span></button>`;
   if(t){ const tf = t.fig ? t.fig() : '';
     h += open.t
@@ -183,8 +189,10 @@ function render(){
   $('steps').innerHTML = h;
   history.replaceState(null,'',`?u=${U.id}&go=${p.id}`);
 }
+let HW = localStorage.getItem('lesson-hidewhy')==='1';
+function hideWhy(){ HW=!HW; localStorage.setItem('lesson-hidewhy',HW?'1':'0'); render(); }
 function tog(k){ open[k]=!open[k]; if(k==='t'&&!open.t) open.ta=false; render(); }
-function openP(i){ cur=Math.max(-1,Math.min(P.length-1,i)); open={}; if(cur<0) loadClass(); render(); scrollTo(0,0); }
+function openP(i){ cur=Math.max(-1,Math.min(P.length-1,i)); open={}; loadClass(); render(); scrollTo(0,0); }
 function zoom(d){ const z=Math.max(16,Math.min(48,(parseInt(localStorage.getItem('lesson-z'))||26)+d)); localStorage.setItem('lesson-z',z); document.documentElement.style.setProperty('--z',z+'px'); }
 function fs(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
 document.addEventListener('keydown', e=>{
