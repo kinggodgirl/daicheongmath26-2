@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.19"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.19"></script>
+<script src="units/list.js?v=20261208.20"></script>
+<script src="units/probability-review/model-answers.js?v=20261208.20"></script>
 <!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
 <style>
 html{font-size:var(--z,26px)}
@@ -177,16 +177,20 @@ const RES = {
   p9:()=>({n:'모든 결과 20가지 · 색칠 = 50보다 작은 수 (16가지)', h:rGrid([1,2,3,4,5].map(x=>'십 '+x),[1,2,3,4,5].map(x=>'일 '+x),(i,j)=>i===j?['–',0]:[`${i+1}${j+1}`,i<4])}),
   p10:()=>({n:'모든 결과 25가지 (학생 한 명이 결과 하나) · 색칠 = 3만 원 이상 (10가지)', h:rList([[2,'0~1'],[3,'1~2'],[10,'2~3'],[7,'3~4'],[3,'4~5']].flatMap(([n,l],k)=>Array.from({length:n},()=>[l,k>=3])))}),
   p11:()=>({n:'모든 결과 9 × 14 = 126가지', h:rGrid('ABCDEFGHI'.split(''),Array.from({length:14},(_,i)=>i+1),(i,j)=>['ABCDEFGHI'[i]+(j+1),1])}),
-  p12:()=>{ const f=['−1①','−1②','−1③','1①','1②','2'], v=[-1,-1,-1,1,1,2]; const m=x=>String(x).replace('-','−'); return {n:'모든 결과 36가지 · 색칠 = 합이 0 (12가지)', h:rGrid(f,f,(i,j)=>[`(${m(v[i])}, ${m(v[j])})`+(RS>1?`<div class="rv">합 ${m(v[i]+v[j])}</div>`:''),v[i]+v[j]===0],'1회＼2회')}; },
+  p12:()=>{ if(RS===1){ const w=['−1','1','2']; return {n:'적힌 수로만 보면 9가지 · 이 9가지는 가능성이 모두 같을까요?', h:rGrid(w,w,(i,j)=>[`(${w[i]}, ${w[j]})`,0],'1회＼2회')}; } RS--; const f=['−1①','−1②','−1③','1①','1②','2'], v=[-1,-1,-1,1,1,2]; const m=x=>String(x).replace('-','−'); return {n:'모든 결과 36가지 · 색칠 = 합이 0 (12가지)', h:rGrid(f,f,(i,j)=>[`(${m(v[i])}, ${m(v[j])})`+(RS>1?`<div class="rv">합 ${m(v[i]+v[j])}</div>`:''),v[i]+v[j]===0],'1회＼2회')}; },
   p13:()=>({n:'모든 결과 4가지 (가능성이 서로 달라요) · 색칠 = a + b가 짝수', h:rGrid(RS>1?[`a 홀 ${FR(3,7)}`,`a 짝 ${FR(4,7)}`]:['a 홀','a 짝'],RS>1?[`b 홀 ${FR(1,3)}`,`b 짝 ${FR(2,3)}`]:['b 홀','b 짝'],(i,j)=>[`(${'홀짝'[i]}, ${'홀짝'[j]})`+(RS>1?`<div class="rv">${[[FR(1,7),FR(2,7)],[FR(4,21),FR(8,21)]][i][j]}</div><div class="rs">합 ${i===j?'짝':'홀'} · 곱 ${i===0&&j===0?'홀':'짝'}</div>`:''),i===j],'a＼b')}),
   p14:()=>({n:'모든 결과 36가지 · 색칠 = 합이 4 또는 9 (7가지)', h:rGrid(D6,D6,(i,j)=>[`(${i+1}, ${j+1})`+(RS>1?`<div class="rv">합 ${i+j+2}</div>`:''),i+j+2===4||i+j+2===9],'1회＼2회')})
 };
 function resHtml(p){
   if(!RES[p.id]) return '';
   if(!open.res) return `<button class="fold" style="margin-top:12px;font-size:.8em;padding:6px 16px" onclick="resStep(1)">🔎 결과 전체 보기<span>펼치기 ▾</span></button>`;
-  RS = open.res; const r = RES[p.id](); RS = 2;
-  return `<div class="res"><div class="rn"><span onclick="resStep(0)" style="cursor:pointer">🔎 ${open.res>1?r.n:r.n.split(' · 색칠')[0]} <span class="think">접기 ▴</span></span></div>${r.h}${open.res<2?`<div class="ctl"><button class="more" onclick="resStep(2)">원하는 결과 색칠 · 계산 보기 ▸</button></div>`:`<div class="ctl"><button onclick="resStep(1)">경우만 보기</button></div>`}</div>`;
+  /* 단계: 보통 ① 경우만 → ② 색칠·계산. 12번만 ① 적힌 수로만(9가지) → ② 면을 따로(36가지) → ③ 색칠·계산 */
+  const max = RSTEPS[p.id] || 2, st = Math.min(open.res, max);
+  RS = st; const r = RES[p.id](); RS = 2;
+  const nextLabel = st+1<max ? '면을 하나씩 따로 보기 ▸' : '원하는 결과 색칠 · 계산 보기 ▸';
+  return `<div class="res"><div class="rn"><span onclick="resStep(0)" style="cursor:pointer">🔎 ${st>=max?r.n:r.n.split(' · 색칠')[0]} <span class="think">접기 ▴</span></span></div>${r.h}<div class="ctl">${st>1?`<button onclick="resStep(${st-1})">◂ 앞 단계</button>`:''}${st<max?`<button class="more" onclick="resStep(${st+1})">${nextLabel}</button>`:''}</div></div>`;
 }
+const RSTEPS = {p12:3};
 function resStep(v){ open.res=v; render(); }
 let cur = -1, open = {}, CD = {}, sortHard = false;
 /* 큰 그림: 문제 지도 + 우리 반 정답률 (많이 틀린 문제부터 다룰 수 있게) */
