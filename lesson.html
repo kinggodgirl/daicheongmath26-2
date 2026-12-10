@@ -10,9 +10,9 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
-<script src="units/list.js?v=20261208.25"></script>
-<script src="units/probability-review/model-answers.js?v=20261208.24"></script>
-<!-- 교사가 프로젝터에 띄우는 화면: 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 기록을 읽거나 쓰지 않아요 -->
+<script src="units/list.js?v=20261210.1"></script>
+<script src="units/probability-review/model-answers.js?v=20261210.1"></script>
+<!-- 교사가 프로젝터에 띄우는 화면: 문제 지도 → 문제 + 모범 답안(줄을 눌러 드러냄) + 결과 전체 보기 + 자주 나오는 오답·비슷한 문제(눌러서 펼침). 교사 화면 기록은 읽기만 해요 -->
 <style>
 html{font-size:var(--z,26px)}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans KR',sans-serif;font-size:1rem;line-height:1.55}
@@ -22,9 +22,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans KR
 .nums button,.top .tb{font:inherit;color:var(--ink);height:auto;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);padding:4px 10px;cursor:pointer;min-width:38px}
 .nums button.on{background:var(--given);color:#fff!important;border-color:var(--given)}
 .top .sp{flex:1}
-@media (max-width:1500px){ .keys{display:none} }
 .top .tb{min-width:auto}
-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:12px 22px 140px;max-width:1900px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:12px 22px 90px;max-width:1900px;margin:0 auto}
 @media (max-width:1000px){ main{grid-template-columns:1fr} }
 .prob{position:sticky;top:var(--tb,64px);align-self:start;background:var(--card);border:2px solid var(--ink);border-radius:var(--r-xl);padding:18px 22px;max-height:calc(100vh - var(--tb,64px) - 90px);overflow:auto}
 @media (max-width:1000px){ .prob{position:static;max-height:none} }
@@ -36,54 +35,28 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;pad
 .prob .figw img{max-width:100%;max-height:42vh}
 .prob .ftab,.steps .ftab{font-size:.85em}
 .steps{display:flex;flex-direction:column;gap:14px}
-.st{background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);padding:14px 20px;animation:in .25s ease}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);padding:14px 20px}
 .st .hd{font-weight:900;font-size:.8em;color:var(--given);margin-bottom:4px}
-.st.s4 .hd{color:var(--ok)}
-.st.rule{background:var(--hi-soft);border-color:var(--warn)}
-.st.rule .hd{color:var(--ask-ink)}
 .st.mis{background:var(--bad-soft);border-color:var(--bad)}
 .st.mis .hd{color:var(--bad)}
 .st.mis li{margin:4px 0}
 .st.twin{background:var(--given-soft);border-color:var(--given)}
-.q{margin-top:10px;padding:8px 14px;border-left:6px solid var(--ask);background:var(--ask-soft);border-radius:var(--r-sm)}
-.q .lb{font-weight:700}
-.q .chs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.q .ch{border:2px solid var(--line);background:#fff;border-radius:var(--r);padding:2px 14px;font-size:.92em}
-.q .ch.ok{border-color:var(--ok);background:var(--ok-soft);font-weight:900}
-.q .ch.ok::before{content:'✔ ';color:var(--ok)}
-.q .ans{display:inline-block;min-width:3em;text-align:center;border-bottom:3px solid var(--ask);margin-left:8px;font-weight:900}
-.q .ans.wait{color:var(--muted)}
-.q .ans.show{color:var(--ok);border-color:var(--ok)}
 .final{margin-top:10px;font-size:1.15em;font-weight:900;color:var(--ok)}
 .chk{margin-top:8px;font-size:.85em;color:var(--muted)}
 .rub{margin:6px 0 0;padding-left:1.2em;font-size:.9em}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;align-items:center;gap:12px;padding:10px;background:linear-gradient(transparent,var(--paper) 30%)}
 .bar button{font:inherit;color:var(--ink);width:auto;height:auto;font-size:20px;font-weight:900;border-radius:var(--r-pill);padding:10px 26px;cursor:pointer;border:2px solid var(--ink);background:#fff}
 .bar .go{background:var(--given);color:#fff!important;border-color:var(--given);min-width:260px}
-.bar .prog{font-size:16px;color:var(--muted);font-weight:700;min-width:70px;text-align:center}
-.keys{font-size:13px;color:var(--muted)}
 .think{color:var(--muted);font-size:.75em;font-weight:700;margin-left:6px}
-.say{margin-top:10px;padding:8px 14px;border-left:6px solid var(--given);background:var(--given-soft);border-radius:var(--r-sm);font-size:.92em}
 .st.key{border:2px solid var(--ask)}.st.key .hd{color:var(--ask-ink)}
-.big{font-size:1.08em;font-weight:700}
-.ctx{margin-top:8px;font-size:.85em;color:var(--muted)}
-.cds{display:grid;gap:12px;margin-top:6px}
-.cd{display:flex;flex-direction:column;justify-content:center;text-align:center;border:3px solid var(--line);border-radius:var(--r-lg);padding:6px 10px;background:#fff}
-.cd .v{font-size:1.25em;font-weight:900}
-.cd.ok{border-color:var(--ok);background:var(--ok-soft)}.cd.ok .v::before{content:'✔ ';color:var(--ok)}
-.cd.no{opacity:.55}
-.cd.out{opacity:.5;border-style:dashed}.cd.out .v{text-decoration:line-through}
-.cd .x{font-size:.7em;color:var(--bad);font-weight:700}
 .n{position:relative;height:1.3em;background:var(--paper);border-radius:var(--r-pill);overflow:hidden;font-size:.7em;font-weight:700;margin-top:4px;min-width:5em}
 .n i{position:absolute;left:0;top:0;bottom:0;background:var(--hi)}.n span{position:relative}
 .wr{margin-top:8px;padding:6px 12px;background:#fff;border-radius:var(--r)}
-.wv{font-size:1.1em}.wy{font-size:.92em}.wait{color:var(--muted)}
+.wv{font-size:1.1em}.wy{font-size:.92em}
 .map{width:100%;border-collapse:collapse;font-size:.8em}
 .map tr{cursor:pointer;border-top:1px solid var(--line)}.map tr:hover{background:var(--given-soft)}
 .map td{padding:5px 8px;vertical-align:middle}.map .mn{font-weight:900;font-size:1.2em;width:2em;text-align:center}.map .mr{width:38%;text-align:center}
 .tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
-.bar .tm{min-width:120px}.bar .tm.run{background:var(--hi);}
 .fold{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-size:1em;font-weight:900;color:var(--ink);text-align:left;background:var(--card);border:2px dashed var(--line);border-radius:var(--r-xl);padding:12px 20px;cursor:pointer}
 .fold:hover{border-color:var(--given);background:var(--given-soft)}
 .fold span{font-size:.7em;color:var(--muted);font-weight:700}
@@ -92,18 +65,10 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;pad
 .ctl .more{background:var(--given);color:#fff;border-color:var(--given);font-size:.85em}
 .st.model{border:2px solid var(--ok)}.st.model .hd{color:var(--ok)}
 .ml{margin:2px 0 0;padding-left:0;list-style:none;line-height:1.4}.ml li{margin:3px 0}.st.model{padding:10px 18px}.st.model .final{margin-top:4px}.st.model .hd{margin-bottom:0}
-main{padding-bottom:90px}
 .ml li{font-weight:600}
 .wy2{font-weight:400;font-size:.82em;line-height:1.35;color:#1f3f73;background:var(--given-soft);border-left:5px solid var(--given);border-radius:var(--r-xs);padding:2px 10px;margin:4px 0}
 .wt{display:inline-block;background:var(--given);color:#fff;font-size:.82em;font-weight:700;border-radius:var(--r-pill);padding:0 9px;margin-right:8px}
 .lg{font-size:.7em;color:var(--muted);margin-bottom:2px}.lg .la{color:var(--ink)}.lg .wy2{display:inline;font-size:1em;padding:0 8px;margin:0}
-.st.key{border:2px solid var(--ask)}.st.key .hd{color:var(--ask-ink)}
-.n{position:relative;height:1.3em;background:var(--paper);border-radius:var(--r-pill);overflow:hidden;font-size:.7em;font-weight:700;margin-top:4px;min-width:5em}
-.n i{position:absolute;left:0;top:0;bottom:0;background:var(--hi)}.n span{position:relative}
-.map{width:100%;border-collapse:collapse;font-size:.8em}
-.map tr{cursor:pointer;border-top:1px solid var(--line)}.map tr:hover{background:var(--given-soft)}
-.map td{padding:5px 8px;vertical-align:middle}.map .mn{font-weight:900;font-size:1.2em;width:2em;text-align:center}.map .mr{width:38%;text-align:center}
-.tb2{font:inherit;font-size:.8em;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 10px;margin-left:8px;cursor:pointer}
 .ml li{cursor:pointer}.ml li.lv2{cursor:default}.hid{color:var(--muted);font-weight:400;font-size:.8em;background:var(--paper);border-radius:var(--r-sm);padding:2px 12px}.hid.sm{display:block;font-size:.7em;margin:2px 0 4px;width:fit-content}
 .cn{font-size:.7em;font-weight:700;color:var(--bad);background:#fff;border:1px solid var(--bad);border-radius:var(--r-pill);padding:0 10px;margin-left:6px}
 .q4{margin-top:6px;padding:6px 14px;font-size:.76em;line-height:1.45}.q4 .hd{font-size:1.05em;margin-bottom:0}
@@ -118,10 +83,9 @@ main{padding-bottom:90px}
 </head>
 <body>
 <div class="top">
-  <h1>🧑‍🏫 수업 풀이 화면</h1>
+  <h1>수업 풀이</h1>
   <div class="nums" id="nums"></div>
   <div class="sp"></div>
-  <span class="keys">← → 문제 이동</span>
   <button class="tb" onclick="zoom(-2)" title="글자 작게">가−</button>
   <button class="tb" onclick="zoom(2)" title="글자 크게">가+</button>
   <button class="tb" onclick="fs()">⛶ 전체 화면</button>
@@ -136,7 +100,7 @@ main{padding-bottom:90px}
   <button class="go" onclick="openP(cur+1)">다음 문제 ▶</button>
 </div>
 <script>
-/* 수업 풀이 화면: 왼쪽 문제, 오른쪽 서술형 모범 답안(늘 보임). 그 아래 '자주 나오는 오답'과 '비슷한 문제'만 눌러서 펼쳐요. */
+/* 수업 풀이 화면: 왼쪽 문제, 오른쪽 서술형 모범 답안(줄을 눌러 드러냄). 그 아래 '자주 나오는 오답'과 '비슷한 문제'만 눌러서 펼쳐요. */
 const U = window.UNIT, P = U.problems, {FR} = window.ULIB, MODEL = window.MODEL || {};
 const TWIN = {}; for(const t of (U.twins||[])) TWIN[t.of] = t;
 const $ = id => document.getElementById(id);
@@ -183,12 +147,12 @@ const RES = {
 };
 function resHtml(p){
   if(!RES[p.id]) return '';
-  if(!open.res) return `<button class="fold" style="margin-top:12px;font-size:.8em;padding:6px 16px" onclick="resStep(1)">🔎 결과 전체 보기<span>펼치기 ▾</span></button>`;
+  if(!open.res) return `<button class="fold" style="margin-top:12px;font-size:.8em;padding:6px 16px" onclick="resStep(1)">결과 전체 보기<span>펼치기 ▾</span></button>`;
   /* 단계: 보통 ① 경우만 → ② 색칠·계산. 12번만 ① 적힌 수로만(9가지) → ② 면을 따로(36가지) → ③ 색칠·계산 */
   const max = RSTEPS[p.id] || 2, st = Math.min(open.res, max);
   RS = st; const r = RES[p.id](); RS = 2;
   const nextLabel = st+1<max ? '면을 하나씩 따로 보기 ▸' : '원하는 결과 색칠 · 계산 보기 ▸';
-  return `<div class="res"><div class="rn"><span onclick="resStep(0)" style="cursor:pointer">🔎 ${st>=max?r.n:r.n.split(' · 색칠')[0]} <span class="think">접기 ▴</span></span></div>${r.h}<div class="ctl">${st>1?`<button onclick="resStep(${st-1})">◂ 앞 단계</button>`:''}${st<max?`<button class="more" onclick="resStep(${st+1})">${nextLabel}</button>`:''}</div></div>`;
+  return `<div class="res"><div class="rn"><span onclick="resStep(0)" style="cursor:pointer">${st>=max?r.n:r.n.split(' · 색칠')[0]} <span class="think">접기 ▴</span></span></div>${r.h}<div class="ctl">${st>1?`<button onclick="resStep(${st-1})">◂ 앞 단계</button>`:''}${st<max?`<button class="more" onclick="resStep(${st+1})">${nextLabel}</button>`:''}</div></div>`;
 }
 const RSTEPS = {p12:3};
 function resStep(v){ open.res=v; render(); }
@@ -200,10 +164,10 @@ function overview(){
   let L = P.map((p,i)=>({p,i,r:rate(p)}));
   if(sortHard) L.sort((a,b)=>(a.r==null?2:a.r)-(b.r==null?2:b.r));
   $('prob').innerHTML = `<div class="txt" style="margin-top:0"><b>모든 문제에 묻는 네 가지</b></div>` + FOURQ.map((q,i)=>`<div class="st key q4"><div class="hd">${i+1}. ${q[0]}</div><div>${q[1]}</div></div>`).join('');
-  $('steps').innerHTML = `<div class="st"><div class="hd">🗺 문제 지도 ${has?`<button class="tb2" onclick="sortHard=!sortHard;render()">${sortHard?'번호순으로':'많이 틀린 순으로'}</button>`:''}</div>
+  $('steps').innerHTML = `<div class="st"><div class="hd">문제 지도 ${has?`<button class="tb2" onclick="sortHard=!sortHard;render()">${sortHard?'번호순으로':'많이 틀린 순으로'}</button>`:''}</div>
     <table class="map">${L.map(({p,i,r})=>{ const d = CD[p.id], top = d ? Object.entries(d.g).sort((a,b)=>b[1].n-a[1].n)[0] : null;
       return `<tr onclick="openP(${i})"><td class="mn">${p.no}</td><td>${p.title||''}<div class="think" style="margin:0">${(U.groups[p.group]||{}).name||''}</div></td><td class="mr">${r==null?'':`<div class="n"><i style="width:${Math.round(r*100)}%"></i><span>${d.ok}/${d.sub}</span></div>${top?`<div class="think" style="margin:0">많은 오답 ${pretty(top[1].raw||top[0])} (${top[1].n}명)</div>`:''}`}</td></tr>`; }).join('')}</table>
-    ${has?'':'<div class="chk">이 컴퓨터의 같은 브라우저에서 교사 화면으로 학생 기록을 받아 두면, 여기에 우리 반 정답률과 많이 나온 오답이 보여요.</div>'}</div>`;
+    ${has?'':'<div class="chk">교사 화면을 이 브라우저에서 열어 두면 우리 반 정답률과 많이 나온 오답이 보여요.</div>'}</div>`;
 }
 
 function render(){
@@ -215,23 +179,23 @@ function render(){
   /* 모범 답안: 처음엔 번호만. 줄을 누르면 검은 답안, 한 번 더 누르면 파란 까닭 (어느 줄이든 순서 없이). 답 줄도 눌러서 */
   const L = open.L || (open.L = (m||[]).map(()=>0));
   const rule = (window.MODEL_RULE||{})[p.id] || p.rule, rubric = (window.MODEL_RUBRIC||{})[p.id] || p.rubric;
-  let h = `<div class="st model"><div class="hd">✍ 서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안 &nbsp;·&nbsp; <span class="wy2">왜?</span> 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${rule&&(!m||open.ans)?`<div class="chk">💡 ${rule}</div>`:''}</div>`;
+  let h = `<div class="st model"><div class="hd">서술형 모범 답안${m?` <button class="tb2" onclick="allL(2)">모두 보기</button><button class="tb2" onclick="allL(1)">답만 보기</button><button class="tb2" onclick="allL(0)">처음처럼</button>`:''}</div>${m?`<div class="lg"><b class="la">검은 글</b> 답안 &nbsp;·&nbsp; <span class="wy2">왜?</span> 까닭</div><ol class="ml">${m.map((l,i)=>`<li class="lv${L[i]}" onclick="tapL(${i})">${L[i]?l[0]:'<span class="hid">··· 눌러서 보기</span>'}${L[i]===1&&l[1]&&!open.only?'<div class="hid sm">왜 이 줄을 썼을까요? (눌러서 보기)</div>':''}${L[i]>1&&l[1]?`<div class="wy2"><b class="wt">왜?</b>${l[1]}</div>`:''}</li>`).join('')}</ol>`:`<div>${p.sol}</div>`}<div class="final" ${m?'onclick="tog(\'ans\')" style="cursor:pointer"':''}>답: ${!m||open.ans?p.ans:'<span class="hid">··· 눌러서 보기</span>'}</div>${rubric?`<details class="chk"><summary style="cursor:pointer"><b>채점 기준</b></summary><ol class="rub">${rubric.map(r=>`<li>${r}</li>`).join('')}</ol></details>`:''}${rule&&(!m||open.ans)?`<div class="chk">💡 ${rule}</div>`:''}</div>`;
   /* 최소 답안: 접힌 상자, 눌러서 보이기 ('모두 보기'·'처음처럼'과 함께 움직여요) */
   const mn = (window.MIN||{})[p.id];
   if(mn) h += open.min
-    ? `<div class="st min"><div class="hd" onclick="tog('min')" style="cursor:pointer">✏ 시험에선 이만큼 <span class="think">접기 ▴</span></div>${mn.map(l=>`<div class="mnl">${l}</div>`).join('')}</div>`
-    : `<button class="fold" onclick="tog('min')">✏ 시험에선 이만큼<span>펼치기 ▾</span></button>`;
+    ? `<div class="st min"><div class="hd" onclick="tog('min')" style="cursor:pointer">시험에선 이만큼 <span class="think">접기 ▴</span></div>${mn.map(l=>`<div class="mnl">${l}</div>`).join('')}</div>`
+    : `<button class="fold" onclick="tog('min')">시험에선 이만큼<span>펼치기 ▾</span></button>`;
   /* 자주 나오는 오답: 미리 써 둔 오답 + 우리 반에서 실제로 나온 오답(이름 없이 수만, 써 두지 않은 답은 많은 순 2개까지) */
   const d = CD[p.id], g = d ? Object.assign({}, d.g) : {};
   const wl = (p.wrong||[]).map(w=>{ const k = ansKey(w.v||[]), n = g[k] ? g[k].n : 0; delete g[k]; return {raw:(w.v||[]).join(', '), why:w.why, n}; });
-  for(const [k,x] of Object.entries(g).sort((a,b)=>b[1].n-a[1].n).slice(0,2)) wl.push({raw:x.raw||k, why:x.why||'어떤 생각에서 나온 답일까요? 함께 찾아봐요.', n:x.n});
+  for(const [k,x] of Object.entries(g).sort((a,b)=>b[1].n-a[1].n).slice(0,2)) wl.push({raw:x.raw||k, why:x.why||'어떤 생각에서 나온 답일까요?', n:x.n});
   if(wl.length) h += open.w
-    ? `<div class="st mis"><div class="hd" onclick="tog('w')" style="cursor:pointer">🔍 자주 나오는 오답 <span class="think">접기 ▴</span></div>${wl.map(w=>`<div class="wr"><b class="wv">${pretty(w.raw)}</b>${w.n?` <span class="cn">우리 반 ${w.n}명</span>`:''}<div class="wy">${w.why}</div></div>`).join('')}</div>`
-    : `<button class="fold" onclick="tog('w')">🔍 자주 나오는 오답<span>펼치기 ▾</span></button>`;
+    ? `<div class="st mis"><div class="hd" onclick="tog('w')" style="cursor:pointer">자주 나오는 오답 <span class="think">접기 ▴</span></div>${wl.map(w=>`<div class="wr"><b class="wv">${pretty(w.raw)}</b>${w.n?` <span class="cn">우리 반 ${w.n}명</span>`:''}<div class="wy">${w.why}</div></div>`).join('')}</div>`
+    : `<button class="fold" onclick="tog('w')">자주 나오는 오답<span>펼치기 ▾</span></button>`;
   if(t){ const tf = t.fig ? t.fig() : '';
     h += open.t
-    ? `<div class="st twin"><div class="hd" onclick="tog('t')" style="cursor:pointer">✏ 비슷한 문제 <span class="think">접기 ▴</span></div><div>${t.text}</div>${tf?`<div class="figw">${tf}</div>`:''}${open.ta?`<div class="final">${t.exp||''}${t.ch?` &nbsp; 답: ${t.ch[t.ok]}`:''}</div>`:`<div class="ctl"><button class="more" onclick="tog('ta')">답 보기</button></div>`}</div>`
-    : `<button class="fold" onclick="tog('t')">✏ 비슷한 문제<span>펼치기 ▾</span></button>`; }
+    ? `<div class="st twin"><div class="hd" onclick="tog('t')" style="cursor:pointer">비슷한 문제 <span class="think">접기 ▴</span></div><div>${t.text}</div>${tf?`<div class="figw">${tf}</div>`:''}${open.ta?`<div class="final">${t.exp||''}${t.ch?` &nbsp; 답: ${t.ch[t.ok]}`:''}</div>`:`<div class="ctl"><button class="more" onclick="tog('ta')">답 보기</button></div>`}</div>`
+    : `<button class="fold" onclick="tog('t')">비슷한 문제<span>펼치기 ▾</span></button>`; }
   $('steps').innerHTML = h;
   history.replaceState(null,'',`?u=${U.id}&go=${p.id}`);
 }

@@ -14,8 +14,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="units/list.js?v=20261208.25"></script>
-<script src="points.js?v=20261208.25"></script>
+<script src="units/list.js?v=20261210.1"></script>
+<script src="points.js?v=20261210.1"></script>
 <style>
 body{font-size:16px}
 .wrap{max-width:1380px;margin:0 auto;padding:14px 18px 40px}
@@ -134,17 +134,16 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
   <div class="cols">
     <div class="side">
       <div class="card"><h3>학생 <span class="muted" id="stuCnt"></span></h3><ul class="stu" id="stuList"></ul></div>
-      <div class="card"><h3>✋ 전체 멈춤 <span class="muted" style="font-weight:400">(함께 볼 때)</span></h3>
+      <div class="card"><h3>✋ 전체 멈춤</h3>
         <input id="pauseMsg" type="text" maxlength="40">
         <button id="pauseBtn" style="width:100%;margin-top:6px" onclick="togglePause()">멈추기</button></div>
       <div class="card"><h3>📚 수업 도구</h3>
-        <div class="muted" style="font-size:13px">학생은 문제마다 먼저 도전하고(다 풀었으면 정답 확인·채점), 막히면 힌트로 가요.</div>
         <button class="ghost sm" id="mixBtn" style="width:100%;margin-top:8px" onclick="toggleMix()"></button>
         <button class="ghost sm" id="gameBtn" style="width:100%;margin-top:6px" onclick="toggleGame()"></button>
         <button class="ghost sm" id="bbBtn" style="width:100%;margin-top:6px" onclick="toggleBB()"></button>
         <div class="muted" style="font-size:13px;margin-top:6px">⚾ 한 판 최대 <select id="bbMax" onchange="S.bbMax=+this.value;pushCfg()"><option>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select> 점</div></div>
       <div class="card"><h3>📐 그림 스타일</h3><button class="ghost sm" id="figBtn" style="width:100%" onclick="toggleFig()"></button>
-        <div class="muted" style="font-size:13px;margin-top:4px">TV·프로젝터로 띄울 때 선이 흐리면 굵은 선으로 바꾸세요.</div></div>
+        </div>
       <div class="card"><h3>기록</h3>
         <div class="btns"><button class="ghost sm" onclick="exportCSV()">⬇ CSV</button><button class="ghost sm" onclick="backup()">💾 백업</button>
         <button class="ghost sm" onclick="$('restoreFile').click()">📂 불러오기</button><button class="ghost sm" onclick="resetAll()">🔄 초기화</button>
@@ -165,7 +164,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
           <select id="mInto" style="width:100%;font-size:14px;padding:6px"></select>
           <button class="sm" style="width:100%;margin-top:8px" onclick="mergeNames()">합치기</button></div>
         <input type="file" id="restoreFile" accept=".json" class="hide" onchange="restore(this)">
-        <div class="muted" style="margin-top:8px;font-size:13px">기록은 이 컴퓨터 브라우저에 자동 저장돼요. 학생이 <b>학번 이름</b>으로 들어오면 반별로 나눠 볼 수 있어서, 반마다 초기화하지 않아도 돼요. 같은 코드로 집에서도 이어 풀 수 있어요.</div></div>
+        <div class="muted" style="margin-top:8px;font-size:13px">기록은 이 컴퓨터 브라우저에 자동 저장돼요. 학번으로 반이 나뉘니 반마다 초기화하지 않아도 되고, 같은 코드로 집에서도 이어 풀 수 있어요.</div></div>
     </div>
     <div class="main">
       <div id="banBar"></div>
@@ -187,7 +186,7 @@ table.mx td.ok{background:var(--o-soft)} table.mx td.bad{background:var(--x-soft
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VER=20261208.25;            // index.html 과 같은 값이어야 함
+const APP_VER=20261210.1;            // index.html 과 같은 값이어야 함
 if(!window.UNIT||!window.ULIB){ document.body.insertAdjacentHTML('afterbegin','<div style="background:#fbe5e8;color:#cf3f54;padding:16px;font-weight:700;text-align:center">⚠ 단원 파일을 읽지 못했어요. 새로고침해 보고, 그래도 안 되면 저장소의 units 폴더(단원 파일, _lib.js, list.js)를 확인하세요.</div>'); throw new Error('unit file not loaded'); }
 const U=window.UNIT, P=U.problems, TW=U.twins, TW2=U.twins2||[], CAUSE=U.causes, G=U.groups, BT=U.basicTypes;
 const PBY=Object.fromEntries(P.map(p=>[p.id,p])), TBY=Object.fromEntries(TW.concat(TW2).map(t=>[t.id,t])), T2OF=Object.fromEntries(TW2.map(t=>[t.of,t])), TOF=Object.fromEntries(TW.map(t=>[t.of,t])), BBY=Object.fromEntries(BT.map(b=>[b.k,b]));
@@ -374,7 +373,7 @@ function setMode(pid,m){ S.mode[pid]=m; pushCfg(); }
 function setAllMode(m){ for(const p of P) S.mode[p.id]=m; pushCfg(); }
 function setWait(v){ S.wait=+v; pushCfg(); }
 /* 그림 스타일: 수능(가는 선) ↔ 굵은 선(프로젝터용). 학생 화면도 함께 바뀜 */
-function figApply(){ document.body.classList.toggle('fig-bold',S.fig==='bold'); const b=$('figBtn'); if(b) b.textContent=S.fig==='bold'?'🖊 굵은 선 (프로젝터용) 사용 중 → 수능 스타일로':'✏️ 수능 스타일 사용 중 → 굵은 선(프로젝터용)으로'; }
+function figApply(){ document.body.classList.toggle('fig-bold',S.fig==='bold'); const b=$('figBtn'); if(b) b.textContent=S.fig==='bold'?'굵은 선·프로젝터용 (누르면 수능 스타일)':'수능 스타일 (누르면 굵은 선·프로젝터용)'; }
 /* 수업 도구 버튼 글자 (수업 종류는 첫 차시 하나로 통일 — 복습 모드 없앰) */
 function lessonApply(){
   const m=$('mixBtn'); if(m) m.textContent=S.mix?'🔀 섞어 풀기 닫기':'🔀 섞어 풀기 열기 (수업 끝 5분)';
@@ -485,7 +484,7 @@ function panelHelp(){
   const names=roster(), on=onlineNames();
   const rows=names.map(n=>({n,f:flagsOf(n)})).filter(x=>x.f.length).sort((a,b)=>b.f.reduce((s,x)=>s+x.w,0)-a.f.reduce((s,x)=>s+x.w,0));
   let h=togetherHTML(names);
-  h+=`<div class="tool"><span class="muted">🙋 모르겠어요를 누른 학생, ⚑ 문제가 이상하다고 알린 것, 힌트를 다 보고도 못 푼 학생, 확인 문제를 틀린 학생, 기초 연습에서 연속으로 틀리는 학생, ${STALL_MIN}분 넘게 진행이 없는 학생이 모여요. 학생이 해결하면 자동으로 사라지고, 직접 도와준 뒤에는 [✓ 도왔어요]로 정리할 수 있어요.</span></div>`;
+  h+=`<div class="tool"><span class="muted">🙋 모르겠어요 · ⚑ 문제 이상 · 힌트 다 보고 못 품 · 확인 문제 틀림 · 기초 연속 오답 · ${STALL_MIN}분 넘게 멈춤. 해결하면 저절로 사라지고, 도운 뒤엔 [✓ 도왔어요].</span></div>`;
   h+= rows.length? `<div class="help">${rows.map(({n,f})=>`<div class="hc ${f.some(x=>x.w>=3)?'hot':''}"><div class="nm">${esc(n)} ${on.has(n)?'':'<span class="muted" style="font-size:13px">(끊김)</span>'}</div>
       <div class="loc">지금: ${esc(R(n).loc||'-')} · ${summaryOf(n)}</div>${f.map(x=>`<span class="chip ${x.c}">${x.t}</span>`).join('')}
       <div style="margin-top:8px"><button class="ghost sm" onclick="ackHelp('${esc(n).replace(/'/g,"\\'")}')">✓ 도왔어요</button></div></div>`).join('')}</div>`
@@ -624,7 +623,7 @@ function panelPts(){
   ${rows.map(x=>`<tr><td class="nm">${esc(x.n)}</td><td><b>${x.q.total}</b></td>${PTS.RULES.map(r=>`<td>${x.q.n[r.k]||''}</td>`).join('')}<td>${bankOf(x.n)?(bankOf(x.n)>0?'+':'')+bankOf(x.n):''}</td><td><b>${x.q.total+bankOf(x.n)}</b></td><td>${x.used||''}</td><td>${x.stc||''}</td></tr>`).join('')}</table></div>`;
 }
 function panelPre(all){ if(!PK.length) return '';
-  return `<div class="grp"><b>🧩 선수지식</b> · 힌트 아래 버튼으로 들어와 짧은 설명을 보고 연습 3문제를 풀어요. 힌트 질문을 틀리면 버튼이 눈에 띄게 바뀌어요. <b>익힘</b>은 3문제 중 2개 이상 맞힌 학생이에요.</div><div class="help">${PK.map(k=>{ const D=PRE[k]; let n=0,ok=0; const who=[], done=[];
+  return `<div class="grp"><b>🧩 선수지식</b> · <b>익힘</b>은 3문제 중 2개 이상 맞힌 학생이에요.</div><div class="help">${PK.map(k=>{ const D=PRE[k]; let n=0,ok=0; const who=[], done=[];
       for(const x of all){ const y=(R(x).pre||{})[k]; if(!y) continue; who.push(x); n+=y.n||0; ok+=y.ok||0; if(y.done) done.push(x); }
       const yet=who.filter(x=>!done.includes(x));
       return `<div class="hc"><div class="nm" style="font-size:16px">${D.icon||''} ${D.name}</div><div class="loc">쓰는 곳: ${PUSE[k].join(', ')}</div>
@@ -632,7 +631,7 @@ function panelPre(all){ if(!PK.length) return '';
         ${yet.length?`<div class="stat m" style="color:var(--x)">아직 못 익힘: ${yet.map(esc).join(', ')}</div>`:''}${done.length?`<div class="stat m">익힘: ${done.map(esc).join(', ')}</div>`:''}</div>`; }).join('')}</div><div class="grp" style="margin-top:14px"><b>🧱 기초 연습</b></div>`; }
 function panelBas(){
   const all=roster(), names=all.filter(n=>Object.keys(R(n).bas).length);
-  let h=`<div class="tool"><span class="muted">학생이 "도저히 못 풀겠다" 싶을 때 스스로 들어오는 기초 연습이에요. 문제는 매번 새로 만들어지고, 연속 3개를 맞히면 ⭐.</span></div>`+panelPre(all);
+  let h=panelPre(all);
   h+=`<div class="help">${BT.map(b=>{ let n=0,ok=0,stars=0,people=0; const ws={}; const vids=all.filter(x=>(R(x).vid||{})[b.k]);
       for(const x of all){ const y=R(x).bas[b.k]; if(!y) continue; people++; n+=y.n; ok+=y.ok; if(y.star) stars++; for(const w in (y.ws||{})) ws[w]=(ws[w]||0)+y.ws[w]; }
       const wl=Object.entries(ws).filter(([w])=>+w>0).sort((a,c)=>c[1]-a[1]).map(([w,c])=>`${b.steps[w-1]||w+'번째 단계'} ${c}`).join(' · ');
@@ -646,7 +645,7 @@ function panelBas(){
   return h;
 }
 function panelPreview(){
-  let h=`<div class="tool"><span class="muted">학생에게 보이는 힌트·풀이·확인 문제예요. 문구는 <b>${(window.UNIT_FILES||[]).length>1?`units/${U.id}/p01.js ~`:`units/${U.id}.js`}</b>에서 고칠 수 있어요.</span><button class="ghost sm" onclick="$('panel').dataset.pv='';render()">기초 연습 예시 새로 만들기</button></div>`;
+  let h=`<div class="tool"><span class="muted">학생에게 보이는 힌트·풀이·확인 문제예요.</span><button class="ghost sm" onclick="$('panel').dataset.pv='';render()">기초 연습 예시 새로 만들기</button></div>`;
   for(const p of P) h+=`<div class="pv"><div class="q"><div><b style="font-size:20px">${p.no}</b>${p.lv?` <span style="color:var(--ask)">${'●'.repeat(p.lv)}${'○'.repeat(3-p.lv)}</span>`:''}${p.review===false?' <span class="rv">선생님 검토 전</span>':''} <span class="muted">${G[p.group].name} · 막히면 권할 기초: ${((U.basicFor||{})[p.id]||[]).map(k=>BBY[k].name).join(', ')}</span><div class="ptext" style="margin-top:4px">${p.text}</div>
       <div style="margin-top:6px;color:var(--acc);font-weight:700">정답: ${p.ans}</div><ol>${p.hints.map(x=>`<li>${x}</li>`).join('')}</ol>
       <div style="margin-top:8px;background:var(--o-soft);border-radius:10px;padding:10px"><b>풀이</b><br>${p.sol}<div style="margin-top:6px;font-weight:900">💡 ${p.rule}</div></div></div><div>${p.fig?p.fig():''}</div></div></div>`;
@@ -666,7 +665,7 @@ function panelMirror(){
       <label style="display:flex;gap:4px;align-items:center;font-size:14px"><input type="checkbox" id="mirFollow" checked onchange="MIR.sent='';updateMirror()"> 학생이 보는 문제 따라가기</label>
       <button class="sm acc" onclick="mirFull(true)">⛶ 전체 화면</button>
       <span class="muted">학생 패드와 같은 화면이에요. 여기서 누르는 것은 학생 기록에 남지 않아요.</span></div>
-    <div id="mirWrap"><div class="mbar"><b id="mirName"></b><span class="muted">Esc 또는 오른쪽 버튼으로 돌아가요</span><button class="ghost sm" onclick="mirFull(false)">✕ 전체 화면 닫기</button></div>
+    <div id="mirWrap"><div class="mbar"><b id="mirName"></b><button class="ghost sm" onclick="mirFull(false)">✕ 전체 화면 닫기</button></div>
       <iframe id="mirFrame" src="${src}" title="학생 화면" onload="MIR.sent='';updateMirror()"></iframe></div>`;
 }
 /* 전체 화면: 브라우저 전체 화면을 쓰고, 안 되면(일부 태블릿) 화면을 꽉 채우는 방식으로 */

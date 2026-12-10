@@ -8,7 +8,7 @@
 | :--- | :--- | :--- |
 | `index.html` | 학생 화면 (패드·휴대폰) | 문제 화면을 바꿀 땐 그리기 함수를 고치기보다 감싸요 |
 | `teacher.html` | 교사 화면 (컴퓨터) | 기록은 **읽기만**. 판정은 학생 화면과 같은 규칙 |
-| `lesson.html` | 수업 풀이 화면 (프로젝터): 문제 + 서술형 모범 답안(늘 보임) + 자주 나오는 오답·비슷한 문제(펼치기) | 모범 답안 글은 `units/probability-review/model-answers.js`, APP_VER 올릴 때 여기 ?v=도 |
+| `lesson.html` | 수업 풀이 화면 (프로젝터): 문제 지도 → 문제 + 모범 답안(줄을 눌러 드러냄)·결과 전체 보기·자주 나오는 오답·비슷한 문제(펼치기) | 모범 답안 글은 `units/probability-review/model-answers.js`, APP_VER 올릴 때 여기 ?v=도 |
 | `units/list.js` | 단원 목록 (맨 위가 기본) | 새 단원 = 한 줄 |
 | `units/probability-review/p01.js`~`p14.js` | 번호별 문제: 교과서 문제·힌트·풀이·그림 + 확인·재확인 문제 + 기초 연결 | **그 번호만 고칠 땐 그 파일만** |
 | `units/probability-review/_common.js` | 확률 단원 공용: 그림 도구(box·tx), GROUPS, ORQ, RULE_ADD/MUL, UB.add | 바꾸면 모든 문제에 영향 |
